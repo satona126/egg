@@ -142,12 +142,12 @@
           <span>ガチャ</span>
         </button>
         <div class="bg-white/90 border-2 border-slate-700 rounded-xl px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-rose-600 shadow-sm whitespace-nowrap">
-          1回 100円〜
+          1回 100円
         </div>
       </div>
     </div>
 
-    <!-- 画面左下：保存ボタンの上にロードボタン、保存ボタンの下に協力ボタン -->
+    <!-- 画面左下：保存ボタンの上にロードボタン、保存ボタンの下に協力ボタン、さらに下に取引ボタン -->
     <div class="fixed bottom-24 sm:bottom-28 left-2 sm:left-3 flex flex-col gap-1.5 z-20 pointer-events-auto">
       <button id="btn-open-load" class="sketch-btn bg-sky-300 hover:bg-sky-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
         <span>📂</span>
@@ -161,6 +161,11 @@
         <span id="coop-active-dot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500 border border-slate-900"></span>
         <span>🤝</span>
         <span>協力</span>
+      </button>
+      <button id="btn-open-trade" class="sketch-btn bg-cyan-300 hover:bg-cyan-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1 relative">
+        <span id="trade-active-dot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500 border border-slate-900"></span>
+        <span>🔄</span>
+        <span>取引</span>
       </button>
     </div>
 
@@ -241,19 +246,17 @@
         <span class="text-base sm:text-lg leading-none">🛒</span>
         <span class="text-[10px] sm:text-xs font-extrabold text-slate-900 leading-tight mt-0.5">ショップ</span>
       </button>
-      <div class="bg-white/85 backdrop-blur-sm border-2 border-slate-700 rounded-2xl p-1.5 sm:p-2 shadow-lg flex-1">
-        <div id="equip-slots" class="grid grid-cols-5 gap-1.5 sm:gap-2.5">
-          <!-- JSで5つのスロットを生成 -->
-        </div>
+      <div id="equip-slots" class="grid grid-cols-5 gap-1.5 sm:gap-2.5 flex-1">
+        <!-- JSで5つの四角枠を生成 -->
       </div>
-      <div class="bg-white/90 backdrop-blur-sm border-2 border-slate-700 rounded-2xl px-2.5 py-2 sm:px-3 sm:py-2.5 shadow-lg flex flex-col items-center justify-center shrink-0">
-        <span class="text-[10px] font-bold text-slate-500 leading-tight">卵の数</span>
+      <div class="sketch-box px-2 py-1.5 sm:px-3 sm:py-2 bg-white/95 flex flex-col items-center justify-center shrink-0 text-center">
+        <span class="text-[9px] sm:text-[10px] font-bold text-slate-500 leading-none">卵の数</span>
         <span id="ui-unit-count" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight mt-0.5">0/15</span>
       </div>
     </div>
   </div>
 
-  <!-- モーダル：保存画面 -->
+  <!-- モーダル：保存（セーブ）画面 -->
   <div id="modal-save" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
     <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
       <div class="p-3.5 bg-lime-300 border-b-3 border-slate-800 flex items-center justify-between">
@@ -265,23 +268,21 @@
       </div>
       <div class="p-4 space-y-3">
         <p class="text-xs sm:text-sm font-bold text-slate-700">
-          好きなコードを打ち込んで下の「保存」を押すと、現在のウェーブ（<span id="save-current-wave" class="text-indigo-600 font-extrabold">W1</span>）・所持キャラ・装備・お金が保存されます。
+          好きな「コード」を決めて入力すると、現在のウェーブ（<span id="save-current-wave" class="text-indigo-600 font-extrabold">W1</span>）や持ち物・配置を保存できます。
         </p>
         <div>
-          <label class="block text-xs font-extrabold text-slate-600 mb-1">保存コード（例: egg123 や 好きな文字）</label>
-          <input id="input-save-code" type="text" maxlength="32" placeholder="ここにコードを入力..." class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-indigo-500">
+          <label class="block text-xs font-extrabold text-slate-600 mb-1">保存コードを入力</label>
+          <input id="input-save-code" type="text" maxlength="24" placeholder="例: tamago123" class="w-full px-3 py-2 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-indigo-500">
         </div>
-        <div id="saved-codes-hint" class="text-[11px] font-bold text-slate-500 bg-slate-100 p-2 rounded-xl border border-slate-200">
-          保存済みコード: なし
-        </div>
-        <button id="btn-confirm-save" class="w-full sketch-btn bg-lime-400 hover:bg-lime-500 py-3 text-base font-extrabold text-slate-900">
-          💾 保存
+        <div id="saved-codes-hint" class="text-[11px] font-bold text-slate-500"></div>
+        <button id="btn-confirm-save" class="w-full sketch-btn bg-lime-400 hover:bg-lime-500 py-2.5 text-base font-extrabold text-slate-900">
+          💾 このコードで保存する
         </button>
       </div>
     </div>
   </div>
 
-  <!-- モーダル：ロード画面 -->
+  <!-- モーダル：ロード（復元）画面 -->
   <div id="modal-load" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
     <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
       <div class="p-3.5 bg-sky-300 border-b-3 border-slate-800 flex items-center justify-between">
@@ -293,21 +294,21 @@
       </div>
       <div class="p-4 space-y-3">
         <p class="text-xs sm:text-sm font-bold text-slate-700">
-          前に保存したときに入力したコードを打ち込むと、そのウェーブの途中から再開できます。
+          保存したときに入力した「コード」を入れると、そのウェーブから続きを遊べます。
         </p>
         <div>
           <label class="block text-xs font-extrabold text-slate-600 mb-1">保存したコードを入力</label>
-          <input id="input-load-code" type="text" maxlength="32" placeholder="保存したコードを入力..." class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-sky-500">
+          <input id="input-load-code" type="text" maxlength="24" placeholder="例: tamago123" class="w-full px-3 py-2 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-sky-500">
         </div>
         <div id="load-codes-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
-        <button id="btn-confirm-load" class="w-full sketch-btn bg-sky-400 hover:bg-sky-500 py-3 text-base font-extrabold text-slate-900">
-          📂 このコードで再開する
+        <button id="btn-confirm-load" class="w-full sketch-btn bg-sky-400 hover:bg-sky-500 py-2.5 text-base font-extrabold text-slate-900">
+          📂 このコードでロードする
         </button>
       </div>
     </div>
   </div>
 
-  <!-- モーダル：協力プレイ画面（PeerJS P2P通信） -->
+  <!-- モーダル：協力プレイ（PeerJS WebRTC P2P通信）画面 -->
   <div id="modal-coop" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
     <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
       <div class="p-3.5 bg-purple-300 border-b-3 border-slate-800 flex items-center justify-between">
@@ -319,30 +320,135 @@
       </div>
       <div class="p-4 space-y-3">
         <p class="text-xs sm:text-sm font-bold text-slate-700">
-          同じ「あいことば」を入力して、片方が「部屋を作る」、もう片方が「参加する」を押すと2人で一緒に戦えます！<br>
-          <span class="text-purple-700">※持ち物・お金は各自別々、配置キャラと倍速(1x/2x/3x)がリアルタイム同期されます。</span>
+          2人で同じ「あいことば」を入力して通信！<br>
+          <span class="text-purple-700">※持ち物とお金はそれぞれのまま、2人ともウェーブ1から同時にスタートして一緒に防衛できます！</span>
         </p>
-
-        <div id="coop-status-box" class="text-xs sm:text-sm font-extrabold text-slate-700 bg-slate-100 p-2.5 rounded-xl border-2 border-slate-300 flex items-center justify-between">
-          <span>状態: <span id="coop-status-text" class="text-slate-600">未接続（ソロプレイ中）</span></span>
-          <button id="btn-coop-disconnect" class="hidden px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold border border-slate-800">切断</button>
+        <div class="bg-slate-100 border-2 border-slate-300 rounded-xl p-2.5 text-xs font-extrabold flex items-center justify-between">
+          <span>通信状態:</span>
+          <span id="coop-status-text" class="text-slate-600">未接続（ソロプレイ中）</span>
         </div>
-
         <div>
-          <label class="block text-xs font-extrabold text-slate-600 mb-1">あいことば（半角英数字・ひらがな等OK）</label>
-          <input id="input-coop-code" type="text" maxlength="24" placeholder="例: tamago777" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-purple-500">
+          <label class="block text-xs font-extrabold text-slate-600 mb-1">あいことば（部屋コード）</label>
+          <input id="input-coop-code" type="text" maxlength="24" placeholder="例: nakama777" class="w-full px-3 py-2 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-purple-500">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-coop-host" class="sketch-btn bg-purple-400 hover:bg-purple-500 py-2.5 px-2 text-xs sm:text-sm font-extrabold text-slate-900">
+            🏠 部屋を作る（待機）
+          </button>
+          <button id="btn-coop-join" class="sketch-btn bg-emerald-400 hover:bg-emerald-500 py-2.5 px-2 text-xs sm:text-sm font-extrabold text-slate-900">
+            🚀 部屋に参加する
+          </button>
+        </div>
+        <button id="btn-coop-disconnect" class="hidden w-full sketch-btn bg-rose-300 hover:bg-rose-400 py-2 text-xs sm:text-sm font-extrabold text-slate-900">
+          🔌 協力プレイを切断する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：取引コード入力＆待機画面 -->
+  <div id="modal-trade-connect" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-cyan-300 border-b-3 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🔄</span>
+          <h2 class="font-extrabold text-lg sm:text-xl text-slate-900">キャラクター取引</h2>
+        </div>
+        <button id="btn-close-trade-connect" class="sketch-btn bg-white px-3 py-1 font-extrabold text-sm">閉じる</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs sm:text-sm font-bold text-slate-700">
+          相手と同じ「取引コード」を入力して下の「交換する」を押すと、通信がつながり取引画面が開きます。
+        </p>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1">取引コードを入力</label>
+          <input id="input-trade-code" type="text" maxlength="24" placeholder="例: trade123" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-cyan-500">
+        </div>
+        <div id="trade-waiting-box" class="hidden text-center py-2.5 px-3 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-900 font-extrabold text-sm animate-pulse">
+          ⏳ 待機中... 相手が同じコードで「交換する」を押すのを待っています
+        </div>
+        <button id="btn-start-trade-connect" class="w-full sketch-btn bg-cyan-400 hover:bg-cyan-500 py-3 text-base font-extrabold text-slate-900">
+          🔄 交換する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：取引メイン画面（画像風レイアウト） -->
+  <div id="modal-trade-room" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-4xl flex flex-col items-center animate-pop">
+      <div class="w-full grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
+
+        <!-- 左パネル：インベントリ -->
+        <div class="md:col-span-4 bg-white border-4 border-sky-400 rounded-2xl p-2.5 sm:p-3 shadow-xl flex flex-col justify-between min-h-[210px] md:min-h-[340px]">
+          <div>
+            <div class="text-center font-extrabold text-base sm:text-xl text-sky-400 tracking-wide mb-2" style="-webkit-text-stroke: 1px #0f172a;">
+              インベントリ
+            </div>
+            <div id="trade-inv-grid" class="grid grid-cols-5 md:grid-cols-4 gap-1.5 max-h-[160px] md:max-h-[225px] overflow-y-auto p-1">
+              <!-- JSで所持キャラアイコン生成 -->
+            </div>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-200">
+            <input id="input-trade-search" type="text" placeholder="検索" class="w-full px-2.5 py-1.5 rounded-xl border-2 border-sky-400 bg-slate-50 text-center text-xs sm:text-sm font-extrabold text-slate-800 focus:outline-none">
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button id="btn-coop-host" class="sketch-btn bg-amber-300 hover:bg-amber-400 py-3 text-sm sm:text-base font-extrabold text-slate-900 flex items-center justify-center gap-1">
-            <span>🏠</span>
-            <span>部屋を作る</span>
-          </button>
-          <button id="btn-coop-join" class="sketch-btn bg-purple-400 hover:bg-purple-500 py-3 text-sm sm:text-base font-extrabold text-white flex items-center justify-center gap-1">
-            <span>🚪</span>
-            <span>参加する</span>
-          </button>
+        <!-- 右パネル：あなたのオファー ⇄ 相手のオファー -->
+        <div class="md:col-span-8 bg-white border-4 border-sky-400 rounded-2xl p-2.5 sm:p-3.5 shadow-xl flex flex-col justify-between relative">
+          <div class="grid grid-cols-2 gap-2 sm:gap-4 items-center mb-1.5">
+            <div class="text-center font-extrabold text-sm sm:text-xl text-sky-400 truncate" style="-webkit-text-stroke: 1px #0f172a;">
+              あなたのオファー
+            </div>
+            <div class="text-center font-extrabold text-sm sm:text-xl text-sky-400 truncate" style="-webkit-text-stroke: 1px #0f172a;">
+              相手のオファー
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 sm:gap-6 items-stretch flex-1 relative">
+            <!-- 中央の双方向矢印アイコン -->
+            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none flex flex-col items-center">
+              <div class="bg-white/95 border-2 border-slate-800 rounded-xl px-1.5 py-1 shadow-md flex flex-col items-center leading-none">
+                <span class="text-emerald-500 text-base sm:text-xl font-extrabold">➡</span>
+                <span class="text-rose-500 text-base sm:text-xl font-extrabold -mt-1">⬅</span>
+              </div>
+            </div>
+
+            <!-- 自分のオファー枠 -->
+            <div class="flex flex-col">
+              <div id="trade-my-offer-box" class="flex-1 min-h-[155px] sm:min-h-[220px] rounded-2xl border-3 border-sky-400 bg-slate-50/70 p-2 grid grid-cols-3 gap-1.5 content-start relative">
+                <!-- JSで自分のオファーキャラ表示 -->
+              </div>
+              <div class="mt-2 bg-sky-300 border-2 border-sky-500 rounded-xl py-1 px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm text-slate-900">
+                <span>🥚</span>
+                <span id="trade-my-count-label">0体選択中</span>
+                <span id="trade-my-ok-badge" class="hidden ml-1 bg-emerald-500 text-white text-[10px] px-1.5 py-0.2 rounded-full">OK済✔</span>
+              </div>
+            </div>
+
+            <!-- 相手のオファー枠 -->
+            <div class="flex flex-col">
+              <div id="trade-partner-offer-box" class="flex-1 min-h-[155px] sm:min-h-[220px] rounded-2xl border-3 border-sky-400 bg-slate-50/70 p-2 grid grid-cols-3 gap-1.5 content-start relative">
+                <!-- JSで相手のオファーキャラ表示 -->
+              </div>
+              <div class="mt-2 bg-sky-300 border-2 border-sky-500 rounded-xl py-1 px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm text-slate-900">
+                <span>🥚</span>
+                <span id="trade-partner-count-label">0体提示中</span>
+                <span id="trade-partner-ok-badge" class="hidden ml-1 bg-emerald-500 text-white text-[10px] px-1.5 py-0.2 rounded-full">OK済✔</span>
+              </div>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- 下部ボタン：OK（緑） / 拒否（赤） -->
+      <div class="mt-2.5 bg-white border-3 border-slate-800 rounded-2xl p-1.5 shadow-xl flex items-center gap-2">
+        <button id="btn-trade-ok" class="sketch-btn bg-emerald-500 hover:bg-emerald-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white">
+          OK
+        </button>
+        <button id="btn-trade-cancel" class="sketch-btn bg-rose-500 hover:bg-rose-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white">
+          拒否
+        </button>
       </div>
     </div>
   </div>
@@ -4254,6 +4360,439 @@ document.getElementById('btn-coop-join').onclick = () => {
 
 document.getElementById('btn-coop-disconnect').onclick = () => {
   cleanupCoopConnection(false);
+};
+
+// ==========================================
+// 取引機能（PeerJS WebRTC P2P通信）
+// ==========================================
+const tradeState = {
+  peer: null,
+  conn: null,
+  isHost: false,
+  connected: false,
+  roomCode: '',
+  myOffer: [],       // [{ typeId, startLevel }]
+  partnerOffer: [],  // [{ typeId, startLevel }]
+  myOk: false,
+  partnerOk: false,
+  completed: false
+};
+
+function makeTradePeerIdFromCode(code) {
+  const clean = code.trim().toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = ((hash << 5) - hash + clean.charCodeAt(i)) | 0;
+  }
+  const hex = Math.abs(hash).toString(16);
+  const safeAscii = encodeURIComponent(clean).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 28);
+  return `egg-td-trade-${safeAscii}-${hex}`;
+}
+
+function sendTradeMessage(payload) {
+  if (!tradeState.conn || !tradeState.connected) return;
+  try {
+    tradeState.conn.send(payload);
+  } catch (e) {}
+}
+
+function cleanupTradeConnection(silent = false, reasonMsg = '') {
+  if (tradeState.conn) {
+    try { tradeState.conn.close(); } catch (e) {}
+    tradeState.conn = null;
+  }
+  if (tradeState.peer) {
+    try { tradeState.peer.destroy(); } catch (e) {}
+    tradeState.peer = null;
+  }
+  tradeState.connected = false;
+  tradeState.isHost = false;
+  tradeState.myOffer = [];
+  tradeState.partnerOffer = [];
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  tradeState.completed = false;
+
+  const dotEl = document.getElementById('trade-active-dot');
+  if (dotEl) dotEl.classList.add('hidden');
+  const waitBox = document.getElementById('trade-waiting-box');
+  if (waitBox) waitBox.classList.add('hidden');
+  const startBtn = document.getElementById('btn-start-trade-connect');
+  if (startBtn) startBtn.disabled = false;
+
+  document.getElementById('modal-trade-room').classList.add('hidden');
+  if (!silent) {
+    showToast(reasonMsg || '🔄 取引を終了しました');
+  }
+}
+
+function getSelectedCountInMyOffer(typeId) {
+  return tradeState.myOffer.filter(item => item.typeId === typeId).length;
+}
+
+function renderTradeRoomUI() {
+  const searchQuery = (document.getElementById('input-trade-search').value || '').trim().toLowerCase();
+  const invGrid = document.getElementById('trade-inv-grid');
+  invGrid.innerHTML = '';
+
+  UNIT_ORDER.forEach(typeId => {
+    const owned = gameState.ownedUnits[typeId];
+    if (!owned || owned.count <= 0) return;
+    const def = UNIT_TYPES[typeId];
+    if (searchQuery && !def.name.toLowerCase().includes(searchQuery) && !def.rarity.toLowerCase().includes(searchQuery)) {
+      return;
+    }
+
+    const offeredCnt = getSelectedCountInMyOffer(typeId);
+    const remainingCnt = Math.max(0, owned.count - offeredCnt);
+
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = `relative aspect-square rounded-xl border-2 flex flex-col items-center justify-center p-1 transition-all ${
+      remainingCnt > 0
+        ? 'bg-white hover:scale-105 cursor-pointer shadow-xs'
+        : 'bg-slate-100 opacity-50 cursor-not-allowed'
+    }`;
+    cell.style.borderColor = def.rarityColor;
+
+    const c = document.createElement('canvas');
+    c.width = 42;
+    c.height = 42;
+    drawUnitCharacter(c.getContext('2d'), typeId, 21, 22, 14, 0);
+    cell.appendChild(c);
+
+    const badge = document.createElement('span');
+    badge.className = 'absolute top-0.5 right-0.5 text-[9px] font-extrabold px-1 rounded bg-slate-800 text-white leading-tight';
+    badge.textContent = `x${remainingCnt}`;
+    cell.appendChild(badge);
+
+    if (offeredCnt > 0) {
+      const check = document.createElement('span');
+      check.className = 'absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold flex items-center justify-center';
+      check.textContent = '✓';
+      cell.appendChild(check);
+    }
+
+    cell.onclick = () => {
+      if (remainingCnt <= 0) {
+        showToast('これ以上選択できません');
+        return;
+      }
+      if (tradeState.myOffer.length >= 9) {
+        showToast('一度に取引できるのは最大9体までです！');
+        return;
+      }
+      tradeState.myOffer.push({
+        typeId: typeId,
+        startLevel: owned.startLevel || 1
+      });
+      tradeState.myOk = false;
+      tradeState.partnerOk = false;
+      sendTradeMessage({
+        type: 'offerUpdate',
+        offer: tradeState.myOffer
+      });
+      renderTradeRoomUI();
+    };
+
+    invGrid.appendChild(cell);
+  });
+
+  // 自分のオファー枠描画
+  const myBox = document.getElementById('trade-my-offer-box');
+  myBox.innerHTML = '';
+  tradeState.myOffer.forEach((item, idx) => {
+    const def = UNIT_TYPES[item.typeId];
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.title = 'タップでオファーから外す';
+    card.className = 'relative aspect-square rounded-xl border-2 bg-white flex flex-col items-center justify-center p-1 hover:bg-rose-50 transition-all shadow-xs';
+    card.style.borderColor = def.rarityColor;
+
+    const c = document.createElement('canvas');
+    c.width = 40;
+    c.height = 40;
+    drawUnitCharacter(c.getContext('2d'), item.typeId, 20, 21, 13, 0);
+    card.appendChild(c);
+
+    const lvTag = document.createElement('span');
+    lvTag.className = 'text-[9px] font-extrabold text-slate-700 leading-none truncate max-w-full';
+    lvTag.textContent = `Lv.${item.startLevel >= MAX_UNIT_LEVEL ? 'MAX' : item.startLevel}`;
+    card.appendChild(lvTag);
+
+    card.onclick = () => {
+      tradeState.myOffer.splice(idx, 1);
+      tradeState.myOk = false;
+      tradeState.partnerOk = false;
+      sendTradeMessage({
+        type: 'offerUpdate',
+        offer: tradeState.myOffer
+      });
+      renderTradeRoomUI();
+    };
+
+    myBox.appendChild(card);
+  });
+
+  // 相手のオファー枠描画
+  const partnerBox = document.getElementById('trade-partner-offer-box');
+  partnerBox.innerHTML = '';
+  tradeState.partnerOffer.forEach(item => {
+    if (!UNIT_TYPES[item.typeId]) return;
+    const def = UNIT_TYPES[item.typeId];
+    const card = document.createElement('div');
+    card.className = 'relative aspect-square rounded-xl border-2 bg-white flex flex-col items-center justify-center p-1 shadow-xs';
+    card.style.borderColor = def.rarityColor;
+
+    const c = document.createElement('canvas');
+    c.width = 40;
+    c.height = 40;
+    drawUnitCharacter(c.getContext('2d'), item.typeId, 20, 21, 13, 0);
+    card.appendChild(c);
+
+    const lvTag = document.createElement('span');
+    lvTag.className = 'text-[9px] font-extrabold text-slate-700 leading-none truncate max-w-full';
+    lvTag.textContent = `Lv.${item.startLevel >= MAX_UNIT_LEVEL ? 'MAX' : item.startLevel}`;
+    card.appendChild(lvTag);
+
+    partnerBox.appendChild(card);
+  });
+
+  document.getElementById('trade-my-count-label').textContent = `${tradeState.myOffer.length}体選択中`;
+  document.getElementById('trade-partner-count-label').textContent = `${tradeState.partnerOffer.length}体提示中`;
+
+  const myOkBadge = document.getElementById('trade-my-ok-badge');
+  const partnerOkBadge = document.getElementById('trade-partner-ok-badge');
+  if (myOkBadge) {
+    if (tradeState.myOk) myOkBadge.classList.remove('hidden');
+    else myOkBadge.classList.add('hidden');
+  }
+  if (partnerOkBadge) {
+    if (tradeState.partnerOk) partnerOkBadge.classList.remove('hidden');
+    else partnerOkBadge.classList.add('hidden');
+  }
+
+  const okBtn = document.getElementById('btn-trade-ok');
+  if (okBtn) {
+    okBtn.textContent = tradeState.myOk ? 'OK済 (解除)' : 'OK';
+    okBtn.className = tradeState.myOk
+      ? 'sketch-btn bg-amber-400 hover:bg-amber-500 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-slate-900'
+      : 'sketch-btn bg-emerald-500 hover:bg-emerald-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white';
+  }
+}
+
+function finalizeSuccessfulTrade() {
+  if (tradeState.completed) return;
+  tradeState.completed = true;
+
+  // 自分の出したキャラを持ち物から減らす
+  for (const item of tradeState.myOffer) {
+    const owned = gameState.ownedUnits[item.typeId];
+    if (owned) {
+      owned.count -= 1;
+      if (owned.count <= 0) {
+        delete gameState.ownedUnits[item.typeId];
+        for (let i = 0; i < 5; i++) {
+          if (gameState.equippedSlots[i] === item.typeId) {
+            gameState.equippedSlots[i] = null;
+          }
+        }
+      }
+    }
+  }
+
+  // 相手からもらったキャラを自分の持ち物に追加
+  for (const item of tradeState.partnerOffer) {
+    if (!UNIT_TYPES[item.typeId]) continue;
+    const incomingLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(item.startLevel) || 1));
+    if (!gameState.ownedUnits[item.typeId]) {
+      gameState.ownedUnits[item.typeId] = {
+        count: 1,
+        startLevel: incomingLv
+      };
+      const emptyIdx = gameState.equippedSlots.indexOf(null);
+      if (emptyIdx !== -1) {
+        gameState.equippedSlots[emptyIdx] = item.typeId;
+      }
+    } else {
+      gameState.ownedUnits[item.typeId].count += 1;
+      gameState.ownedUnits[item.typeId].startLevel = Math.min(
+        MAX_UNIT_LEVEL,
+        Math.max(gameState.ownedUnits[item.typeId].startLevel, incomingLv)
+      );
+    }
+  }
+
+  // 持ち物が0体になった場合の安全策
+  if (Object.keys(gameState.ownedUnits).length === 0) {
+    gameState.ownedUnits['normal'] = { count: 1, startLevel: 1 };
+    if (!gameState.equippedSlots.includes('normal')) {
+      const emptyIdx = gameState.equippedSlots.indexOf(null);
+      if (emptyIdx !== -1) gameState.equippedSlots[emptyIdx] = 'normal';
+    }
+  }
+
+  soundEngine.play('gacha');
+  renderEquipSlots();
+  updateTopUI();
+  if (!document.getElementById('modal-inventory').classList.contains('hidden')) {
+    renderInventoryModal();
+  }
+
+  cleanupTradeConnection(true);
+  showToast('🎉 取引成功！キャラクターが持ち物に入りました！');
+}
+
+function handleTradeMessage(data) {
+  if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'offerUpdate') {
+    tradeState.partnerOffer = Array.isArray(data.offer) ? data.offer : [];
+    tradeState.myOk = false;
+    tradeState.partnerOk = false;
+    renderTradeRoomUI();
+  } else if (data.type === 'okState') {
+    tradeState.partnerOk = !!data.ok;
+    renderTradeRoomUI();
+    if (tradeState.myOk && tradeState.partnerOk) {
+      sendTradeMessage({ type: 'tradeComplete' });
+      finalizeSuccessfulTrade();
+    }
+  } else if (data.type === 'tradeComplete') {
+    finalizeSuccessfulTrade();
+  } else if (data.type === 'tradeReject') {
+    cleanupTradeConnection(false, '❌ 相手が取引を拒否（キャンセル）しました');
+  }
+}
+
+function openTradeRoomModal() {
+  tradeState.myOffer = [];
+  tradeState.partnerOffer = [];
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  tradeState.completed = false;
+
+  document.getElementById('modal-trade-connect').classList.add('hidden');
+  document.getElementById('trade-waiting-box').classList.add('hidden');
+  document.getElementById('btn-start-trade-connect').disabled = false;
+  document.getElementById('input-trade-search').value = '';
+  document.getElementById('trade-active-dot').classList.remove('hidden');
+
+  renderTradeRoomUI();
+  document.getElementById('modal-trade-room').classList.remove('hidden');
+  soundEngine.play('gacha');
+  showToast('🔄 相手と接続しました！取引画面を開きます');
+}
+
+function bindTradeConnection(conn) {
+  tradeState.conn = conn;
+  conn.on('open', () => {
+    tradeState.connected = true;
+    openTradeRoomModal();
+  });
+  conn.on('data', (data) => {
+    handleTradeMessage(data);
+  });
+  conn.on('close', () => {
+    if (!tradeState.completed && tradeState.connected) {
+      cleanupTradeConnection(false, '🔄 相手との通信が切断されました');
+    }
+  });
+  conn.on('error', () => {
+    if (!tradeState.completed) {
+      cleanupTradeConnection(false, '🔄 取引通信でエラーが発生しました');
+    }
+  });
+}
+
+function connectTradeByCode(code) {
+  if (typeof Peer === 'undefined') {
+    showToast('通信ライブラリの読み込みに失敗しました。再読み込みしてください。');
+    return;
+  }
+  cleanupTradeConnection(true);
+  const hostId = makeTradePeerIdFromCode(code);
+  tradeState.roomCode = code;
+
+  document.getElementById('trade-waiting-box').classList.remove('hidden');
+  document.getElementById('btn-start-trade-connect').disabled = true;
+
+  // まず同じコードのホストとして部屋作成を試み、既に部屋が存在すれば自動でゲスト参加する
+  const peer = new Peer(hostId);
+  tradeState.peer = peer;
+  tradeState.isHost = true;
+
+  peer.on('open', () => {
+    // 自分が1人目（待機中）
+  });
+
+  peer.on('connection', (conn) => {
+    bindTradeConnection(conn);
+  });
+
+  peer.on('error', (err) => {
+    if (err && err.type === 'unavailable-id') {
+      // 相手がすでに同じコードで待機中なのでゲストとして接続
+      try { peer.destroy(); } catch (e) {}
+      const guestPeer = new Peer();
+      tradeState.peer = guestPeer;
+      tradeState.isHost = false;
+
+      guestPeer.on('open', () => {
+        const conn = guestPeer.connect(hostId, { reliable: true });
+        bindTradeConnection(conn);
+      });
+      guestPeer.on('error', () => {
+        cleanupTradeConnection(false, '接続に失敗しました。もう一度「交換する」を押してください。');
+      });
+    } else {
+      cleanupTradeConnection(false, '通信エラーが発生しました。');
+    }
+  });
+}
+
+document.getElementById('btn-open-trade').onclick = () => {
+  closeInspector();
+  document.getElementById('modal-trade-connect').classList.remove('hidden');
+  setTimeout(() => document.getElementById('input-trade-code').focus(), 50);
+};
+
+document.getElementById('btn-close-trade-connect').onclick = () => {
+  if (!tradeState.connected && tradeState.peer) {
+    cleanupTradeConnection(true);
+  }
+  document.getElementById('modal-trade-connect').classList.add('hidden');
+};
+
+document.getElementById('btn-start-trade-connect').onclick = () => {
+  const code = document.getElementById('input-trade-code').value.trim();
+  if (!code) {
+    showToast('取引コードを入力してください！');
+    return;
+  }
+  connectTradeByCode(code);
+};
+
+document.getElementById('input-trade-search').oninput = () => {
+  renderTradeRoomUI();
+};
+
+document.getElementById('btn-trade-ok').onclick = () => {
+  tradeState.myOk = !tradeState.myOk;
+  sendTradeMessage({
+    type: 'okState',
+    ok: tradeState.myOk
+  });
+  renderTradeRoomUI();
+  if (tradeState.myOk && tradeState.partnerOk) {
+    sendTradeMessage({ type: 'tradeComplete' });
+    finalizeSuccessfulTrade();
+  }
+};
+
+document.getElementById('btn-trade-cancel').onclick = () => {
+  sendTradeMessage({ type: 'tradeReject' });
+  cleanupTradeConnection(false, '❌ 取引を拒否（キャンセル）しました');
 };
 
 document.getElementById('btn-sound').onclick = () => {
