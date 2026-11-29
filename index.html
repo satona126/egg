@@ -1,0 +1,4256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>卵ディフェンス[フル]</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+    }
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #fdfbf7;
+      touch-action: manipulation;
+      min-height: 100dvh;
+    }
+    .sketch-box {
+      border: 3px solid #2d3748;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 #2d3748;
+      background-color: #ffffff;
+    }
+    .sketch-btn {
+      border: 3px solid #2d3748;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #2d3748;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .sketch-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 #2d3748;
+    }
+    .sketch-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .slot-active {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.4), 0 4px 0 #b45309 !important;
+      transform: translateY(-4px);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 8px;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between bg-[#f7f4eb] text-slate-800">
+
+  <!-- ゲームメインキャンバス（背景全体） -->
+  <div id="canvas-container" class="relative w-full h-full flex-1 overflow-hidden">
+    <canvas id="gameCanvas" class="block w-full h-full cursor-crosshair touch-none"></canvas>
+
+    <!-- 上部UIオーバーレイ -->
+    <div class="absolute top-0 left-0 right-0 p-2 sm:p-3 flex items-start justify-between pointer-events-none gap-1.5 sm:gap-2">
+
+      <!-- 左上：持ち物ボタン＆最高ウェーブ記録 -->
+      <div class="flex flex-col gap-1.5 pointer-events-auto shrink-0">
+        <button id="btn-inventory" class="sketch-btn bg-amber-300 hover:bg-amber-400 px-2.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1 sm:gap-1.5 font-extrabold text-xs sm:text-base text-slate-900">
+          <span class="text-base sm:text-lg">🎒</span>
+          <span>持ち物</span>
+        </button>
+        <div class="bg-white/90 border-2 border-slate-700 rounded-xl px-2 py-1 text-[11px] sm:text-xs font-bold text-slate-700 shadow-sm text-center">
+          最高: W<span id="ui-best-wave">1</span>
+        </div>
+      </div>
+
+      <!-- 中央上部：ウェーブ進捗＆所持金＆倍速 -->
+      <div class="flex flex-col items-center gap-1.5 pointer-events-auto flex-1 min-w-0 max-w-[54%] sm:max-w-md">
+        <div class="sketch-box px-2.5 py-1.5 sm:px-5 sm:py-2 flex flex-col items-center w-full bg-white/95">
+          <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-lg font-extrabold tracking-tight whitespace-nowrap">
+            <span id="ui-wave-percent" class="text-rose-600">0%</span>
+            <span class="text-slate-800">ウェーブ <span id="ui-wave-num" class="text-lg sm:text-2xl text-indigo-600">1</span></span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mt-1 border border-slate-400">
+            <div id="ui-wave-bar" class="h-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-150" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
+          <div class="sketch-box px-2.5 py-1 bg-yellow-50 flex items-center gap-1 font-extrabold text-xs sm:text-base">
+            <span class="text-amber-500 text-sm sm:text-lg">💰</span>
+            <span id="ui-money" class="text-slate-900">250</span>
+            <span id="ui-money-unit" class="text-[11px] sm:text-xs text-slate-600">円</span>
+          </div>
+          <button id="btn-speed" class="sketch-btn bg-sky-200 hover:bg-sky-300 px-2 py-1 font-extrabold text-xs sm:text-sm text-slate-900">
+            ⏩ 1x
+          </button>
+          <button id="btn-sound" class="sketch-btn bg-white hover:bg-slate-100 px-2 py-1 font-extrabold text-xs sm:text-sm text-slate-900" title="効果音切替">
+            🔊
+          </button>
+        </div>
+
+        <!-- honeyコマンド解放時のみ表示されるウェーブスキップ操作バー -->
+        <div id="wave-skip-controls" class="hidden sketch-box px-2 py-1 bg-amber-100/95 flex items-center gap-1 text-[11px] sm:text-xs font-extrabold flex-wrap justify-center">
+          <span class="text-amber-900">🍯スキップ:</span>
+          <button id="btn-skip-1" class="px-2 py-0.5 rounded-lg bg-amber-300 hover:bg-amber-400 border border-slate-700 text-slate-900">+1W</button>
+          <button id="btn-skip-10" class="px-2 py-0.5 rounded-lg bg-orange-300 hover:bg-orange-400 border border-slate-700 text-slate-900">+10W</button>
+          <input id="input-skip-wave" type="number" min="1" placeholder="W番号" class="w-14 px-1.5 py-0.5 rounded-lg border border-slate-700 bg-white text-center text-slate-900 font-extrabold">
+          <button id="btn-skip-jump" class="px-2 py-0.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 border border-slate-700 text-white">移動</button>
+        </div>
+      </div>
+
+      <!-- 右上：ガチャボタン -->
+      <div class="flex flex-col items-end gap-1.5 pointer-events-auto shrink-0">
+        <button id="btn-gacha" class="sketch-btn bg-gradient-to-b from-pink-400 to-rose-500 hover:from-pink-500 hover:to-rose-600 px-2.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1 sm:gap-1.5 font-extrabold text-xs sm:text-base text-white">
+          <span class="text-base sm:text-lg">🥚</span>
+          <span>ガチャ</span>
+        </button>
+        <div class="bg-white/90 border-2 border-slate-700 rounded-xl px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-rose-600 shadow-sm whitespace-nowrap">
+          1回 100円〜
+        </div>
+      </div>
+    </div>
+
+    <!-- 画面左下：保存ボタンの上にロードボタン、保存ボタンの下に協力ボタン -->
+    <div class="fixed bottom-24 sm:bottom-28 left-2 sm:left-3 flex flex-col gap-1.5 z-20 pointer-events-auto">
+      <button id="btn-open-load" class="sketch-btn bg-sky-300 hover:bg-sky-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
+        <span>📂</span>
+        <span>ロード</span>
+      </button>
+      <button id="btn-open-save" class="sketch-btn bg-lime-300 hover:bg-lime-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
+        <span>💾</span>
+        <span>保存</span>
+      </button>
+      <button id="btn-open-coop" class="sketch-btn bg-purple-300 hover:bg-purple-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1 relative">
+        <span id="coop-active-dot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500 border border-slate-900"></span>
+        <span>🤝</span>
+        <span>協力</span>
+      </button>
+    </div>
+
+    <!-- 画面右下：爆弾卵配置中に出現する爆発ボタン -->
+    <div id="bomb-action-wrap" class="hidden fixed bottom-24 sm:bottom-28 right-2 sm:right-3 z-20 pointer-events-auto animate-pop">
+      <button id="btn-detonate-bomb" class="sketch-btn bg-gradient-to-b from-red-500 to-rose-700 hover:from-red-600 hover:to-rose-800 px-4 py-2.5 text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5 shadow-xl">
+        <span class="text-xl">💣</span>
+        <span>爆発！(<span id="bomb-count-badge">1</span>)</span>
+      </button>
+    </div>
+
+    <!-- 配置選択中のガイド表示 -->
+    <div id="placement-banner" class="hidden absolute top-28 left-1/2 -translate-x-1/2 bg-slate-900/85 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg pointer-events-none z-10 flex items-center gap-2">
+      <span id="placement-text">マップをタップして配置！</span>
+      <span class="text-amber-300">(枠再タップで解除)</span>
+    </div>
+
+    <!-- 選択した配置済みユニットのステータス確認ポップアップ -->
+    <div id="unit-inspector" class="hidden absolute bottom-24 sm:bottom-28 left-1/2 sm:left-1/2 -translate-x-1/2 w-[92%] max-w-sm sketch-box p-3.5 z-20 animate-pop bg-white/95 max-sm:!left-auto max-sm:!right-2 max-sm:!bottom-24 max-sm:!translate-x-0 max-sm:!w-auto max-sm:!max-w-none max-sm:!origin-bottom-right max-sm:!scale-50">
+      <div class="flex items-center justify-between border-b-2 border-slate-200 pb-2 mb-2">
+        <div class="flex items-center gap-2.5">
+          <canvas id="inspector-icon" width="44" height="44" class="bg-slate-100 rounded-xl border-2 border-slate-300"></canvas>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="insp-rarity" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full text-white bg-slate-500">ノーマル</span>
+              <span class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
+                Lv.<span id="insp-level">1</span> <span class="text-slate-400">/ MAX 3</span>
+              </span>
+            </div>
+            <h3 id="insp-name" class="font-extrabold text-base text-slate-900 mt-0.5">ノーマル卵</h3>
+          </div>
+        </div>
+        <button id="btn-close-inspector" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 text-xs font-bold text-slate-700 mb-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+        <div>
+          ⚔️ ダメージ: <span id="insp-dmg" class="text-rose-600 text-sm">15</span>
+          <span id="insp-dmg-next" class="text-[10px] text-emerald-600 font-extrabold"></span>
+        </div>
+        <div>
+          🎯 攻撃範囲: <span id="insp-range" class="text-sky-600 text-sm">3.5</span>
+          <span id="insp-range-next" class="text-[10px] text-emerald-600 font-extrabold"></span>
+        </div>
+        <div>
+          ⚡ スピード: <span id="insp-speed" class="text-amber-600 text-sm">0.8秒</span>
+          <span id="insp-speed-next" class="text-[10px] text-emerald-600 font-extrabold"></span>
+        </div>
+        <div>💥 攻撃タイプ: <span id="insp-aoe" class="text-purple-600">単体</span></div>
+        <div class="col-span-2 text-[11px] text-indigo-700 bg-indigo-50/80 px-2 py-1 rounded-lg border border-indigo-100 flex justify-between">
+          <span>👑 Lv.MAX(3)目標:</span>
+          <span id="insp-max-spec" class="font-extrabold">攻50 / 範5 / 0.5秒</span>
+        </div>
+        <div class="col-span-2 text-slate-500 pt-1 border-t border-slate-200 flex justify-between text-[11px]">
+          <span>🏆 撃破数: <span id="insp-kills" class="text-slate-800">0</span>体</span>
+          <span>総ダメージ: <span id="insp-total-dmg" class="text-slate-800">0</span></span>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btn-upgrade-unit" class="flex-1 sketch-btn bg-emerald-400 hover:bg-emerald-500 py-1.5 px-2 text-xs sm:text-sm font-extrabold text-slate-900 flex flex-col items-center justify-center">
+          <span id="insp-upgrade-label">⬆️ 強化 (LvUP)</span>
+          <span id="insp-upgrade-cost-wrap" class="text-[11px] text-emerald-950"><span id="insp-upgrade-cost">100</span>円</span>
+        </button>
+        <button id="btn-sell-unit" class="sketch-btn bg-rose-200 hover:bg-rose-300 py-1.5 px-3 text-xs sm:text-sm font-extrabold text-rose-900 flex flex-col items-center justify-center">
+          <span>🗑️ 撤去</span>
+          <span class="text-[11px]">+<span id="insp-sell-value">50</span>円</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 下部UI：ショップボタン ＋ 装備スロット（5個の四角い枠） ＋ 卵の数 -->
+    <div class="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 w-[96%] max-w-xl pointer-events-auto z-10 flex items-center gap-1.5 sm:gap-2">
+      <button id="btn-shop" class="sketch-btn bg-gradient-to-b from-emerald-300 to-teal-400 hover:from-emerald-400 hover:to-teal-500 px-2.5 py-2 sm:px-3 sm:py-2.5 flex flex-col items-center justify-center shrink-0 relative">
+        <span id="shop-luck-badge" class="hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-yellow-300 text-slate-900 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border border-slate-800 whitespace-nowrap">
+          🍀2倍中
+        </span>
+        <span class="text-base sm:text-lg leading-none">🛒</span>
+        <span class="text-[10px] sm:text-xs font-extrabold text-slate-900 leading-tight mt-0.5">ショップ</span>
+      </button>
+      <div class="bg-white/85 backdrop-blur-sm border-2 border-slate-700 rounded-2xl p-1.5 sm:p-2 shadow-lg flex-1">
+        <div id="equip-slots" class="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+          <!-- JSで5つのスロットを生成 -->
+        </div>
+      </div>
+      <div class="bg-white/90 backdrop-blur-sm border-2 border-slate-700 rounded-2xl px-2.5 py-2 sm:px-3 sm:py-2.5 shadow-lg flex flex-col items-center justify-center shrink-0">
+        <span class="text-[10px] font-bold text-slate-500 leading-tight">卵の数</span>
+        <span id="ui-unit-count" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight mt-0.5">0/15</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：保存画面 -->
+  <div id="modal-save" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-lime-300 border-b-3 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">💾</span>
+          <h2 class="font-extrabold text-lg sm:text-xl text-slate-900">進行状況を保存</h2>
+        </div>
+        <button id="btn-close-save" class="sketch-btn bg-white px-3 py-1 font-extrabold text-sm">閉じる</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs sm:text-sm font-bold text-slate-700">
+          好きなコードを打ち込んで下の「保存」を押すと、現在のウェーブ（<span id="save-current-wave" class="text-indigo-600 font-extrabold">W1</span>）・所持キャラ・装備・お金が保存されます。
+        </p>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1">保存コード（例: egg123 や 好きな文字）</label>
+          <input id="input-save-code" type="text" maxlength="32" placeholder="ここにコードを入力..." class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div id="saved-codes-hint" class="text-[11px] font-bold text-slate-500 bg-slate-100 p-2 rounded-xl border border-slate-200">
+          保存済みコード: なし
+        </div>
+        <button id="btn-confirm-save" class="w-full sketch-btn bg-lime-400 hover:bg-lime-500 py-3 text-base font-extrabold text-slate-900">
+          💾 保存
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：ロード画面 -->
+  <div id="modal-load" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-sky-300 border-b-3 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">📂</span>
+          <h2 class="font-extrabold text-lg sm:text-xl text-slate-900">データから再開（ロード）</h2>
+        </div>
+        <button id="btn-close-load" class="sketch-btn bg-white px-3 py-1 font-extrabold text-sm">閉じる</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs sm:text-sm font-bold text-slate-700">
+          前に保存したときに入力したコードを打ち込むと、そのウェーブの途中から再開できます。
+        </p>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1">保存したコードを入力</label>
+          <input id="input-load-code" type="text" maxlength="32" placeholder="保存したコードを入力..." class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-sky-500">
+        </div>
+        <div id="load-codes-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+        <button id="btn-confirm-load" class="w-full sketch-btn bg-sky-400 hover:bg-sky-500 py-3 text-base font-extrabold text-slate-900">
+          📂 このコードで再開する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：協力プレイ画面（PeerJS P2P通信） -->
+  <div id="modal-coop" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-purple-300 border-b-3 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🤝</span>
+          <h2 class="font-extrabold text-lg sm:text-xl text-slate-900">2人協力プレイ</h2>
+        </div>
+        <button id="btn-close-coop" class="sketch-btn bg-white px-3 py-1 font-extrabold text-sm">閉じる</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs sm:text-sm font-bold text-slate-700">
+          同じ「あいことば」を入力して、片方が「部屋を作る」、もう片方が「参加する」を押すと2人で一緒に戦えます！<br>
+          <span class="text-purple-700">※持ち物・お金は各自別々、配置キャラと倍速(1x/2x/3x)がリアルタイム同期されます。</span>
+        </p>
+
+        <div id="coop-status-box" class="text-xs sm:text-sm font-extrabold text-slate-700 bg-slate-100 p-2.5 rounded-xl border-2 border-slate-300 flex items-center justify-between">
+          <span>状態: <span id="coop-status-text" class="text-slate-600">未接続（ソロプレイ中）</span></span>
+          <button id="btn-coop-disconnect" class="hidden px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold border border-slate-800">切断</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-600 mb-1">あいことば（半角英数字・ひらがな等OK）</label>
+          <input id="input-coop-code" type="text" maxlength="24" placeholder="例: tamago777" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-base text-slate-900 focus:outline-none focus:border-purple-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-coop-host" class="sketch-btn bg-amber-300 hover:bg-amber-400 py-3 text-sm sm:text-base font-extrabold text-slate-900 flex items-center justify-center gap-1">
+            <span>🏠</span>
+            <span>部屋を作る</span>
+          </button>
+          <button id="btn-coop-join" class="sketch-btn bg-purple-400 hover:bg-purple-500 py-3 text-sm sm:text-base font-extrabold text-white flex items-center justify-center gap-1">
+            <span>🚪</span>
+            <span>参加する</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：ショップ画面 -->
+  <div id="modal-shop" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-gradient-to-r from-emerald-400 to-teal-500 border-b-3 border-slate-800 flex items-center justify-between text-white">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🛒</span>
+          <h2 class="font-extrabold text-lg sm:text-xl">ショップ</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="bg-white/20 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-extrabold">
+            💰 <span id="shop-money">250</span><span id="shop-money-unit">円</span>
+          </div>
+          <button id="btn-close-shop" class="sketch-btn bg-white text-slate-900 px-3 py-1 font-extrabold text-sm">閉じる</button>
+        </div>
+      </div>
+
+      <div class="p-3.5 overflow-y-auto space-y-3 flex-1">
+        <!-- 商品1：2倍ラック（2,000円 / 15分間） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-amber-50 to-yellow-50 flex items-center gap-3 shadow-xs">
+          <div class="w-14 h-14 rounded-2xl bg-yellow-200 border-2 border-amber-500 flex items-center justify-center text-3xl shrink-0">
+            🍀
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-white">15分間有効</span>
+              <span id="shop-luck-timer" class="text-xs font-extrabold text-slate-400">未発動</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">2倍ラック</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              15分間、通常ガチャ・ラッキーガチャの高レア確率が2倍（合計100%調整）！
+            </p>
+          </div>
+          <button id="btn-buy-luck" class="sketch-btn bg-amber-300 hover:bg-amber-400 px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 shrink-0 flex flex-col items-center">
+            <span>購入する</span>
+            <span class="text-[11px] text-amber-950">💰 2,000円</span>
+          </button>
+        </div>
+
+        <!-- 商品2：帽子卵（3,500円 / 設置1,000円） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-indigo-50 to-sky-50 flex items-center gap-3 shadow-xs">
+          <canvas id="shop-hat-icon" width="56" height="56" class="rounded-2xl bg-white border-2 border-indigo-400 shrink-0"></canvas>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ショップ限定</span>
+              <span id="shop-hat-owned" class="text-[11px] font-extrabold text-indigo-700">未所持</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">帽子卵</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              置くのに1,000円 / MAX: ダメージ250・範囲15・スピード1.5秒<br>
+              <span class="text-indigo-700">🎩 帽子を前に投げ、貫通して触れた敵すべてにダメージ！</span>
+            </p>
+          </div>
+          <button id="btn-buy-hat" class="sketch-btn bg-indigo-400 hover:bg-indigo-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-white shrink-0 flex flex-col items-center">
+            <span id="btn-buy-hat-label">購入する</span>
+            <span class="text-[11px] text-indigo-100">💰 3,500円</span>
+          </button>
+        </div>
+
+        <!-- 商品3：配置できる卵の数を増やす（1,000円〜 / 最大30体） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-emerald-50 to-lime-50 flex items-center gap-3 shadow-xs">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-200 border-2 border-emerald-500 flex items-center justify-center text-3xl shrink-0">
+            🥚➕
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">配置枠拡張</span>
+              <span id="shop-capacity-status" class="text-xs font-extrabold text-emerald-700">現在: 15体 / 最大 30体</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">卵の配置上限 +1体</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              置ける卵の上限を1体増やします（1,000円 → 2,000円 → 3,000円…最大30体）。
+            </p>
+          </div>
+          <button id="btn-buy-capacity" class="sketch-btn bg-emerald-400 hover:bg-emerald-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 shrink-0 flex flex-col items-center">
+            <span id="btn-buy-capacity-label">増やす (+1)</span>
+            <span id="btn-buy-capacity-cost" class="text-[11px] text-emerald-950">💰 1,000円</span>
+          </button>
+        </div>
+
+        <!-- 商品4：ビルダー卵（5,000円 / 設置2,500円） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-amber-50 to-orange-50 flex items-center gap-3 shadow-xs">
+          <canvas id="shop-builder-icon" width="56" height="56" class="rounded-2xl bg-white border-2 border-amber-500 shrink-0"></canvas>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-600 text-white">ショップ限定</span>
+              <span id="shop-builder-owned" class="text-[11px] font-extrabold text-amber-700">未所持</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">ビルダー卵</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              置くのに2,500円 / MAX: 範囲10・スピード15秒<br>
+              <span class="text-amber-700">🚧 範囲内の道にトラップを置き、踏んだ敵を3秒停止！</span>
+            </p>
+          </div>
+          <button id="btn-buy-builder" class="sketch-btn bg-amber-400 hover:bg-amber-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 shrink-0 flex flex-col items-center">
+            <span id="btn-buy-builder-label">購入する</span>
+            <span class="text-[11px] text-amber-950">💰 5,000円</span>
+          </button>
+        </div>
+
+        <!-- 商品5：爆弾卵（5,000円 / 設置20,000円） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-rose-50 to-red-50 flex items-center gap-3 shadow-xs">
+          <canvas id="shop-bomb-icon" width="56" height="56" class="rounded-2xl bg-white border-2 border-rose-500 shrink-0"></canvas>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">ショップ限定</span>
+              <span id="shop-bomb-owned" class="text-[11px] font-extrabold text-rose-700">未所持</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">爆弾卵</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              置くのに20,000円 / MAX: ダメージ1,000,000・範囲マップ全て<br>
+              <span class="text-rose-700">💣 置くと右下に爆発ボタン出現！押すと全体大ダメージ＆消滅！</span>
+            </p>
+          </div>
+          <button id="btn-buy-bomb" class="sketch-btn bg-rose-500 hover:bg-rose-600 px-3 py-2 text-xs sm:text-sm font-extrabold text-white shrink-0 flex flex-col items-center">
+            <span id="btn-buy-bomb-label">購入する</span>
+            <span class="text-[11px] text-rose-100">💰 5,000円</span>
+          </button>
+        </div>
+
+        <!-- 商品6：ファーム卵（2,000円 / 設置500円） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-teal-50 to-cyan-50 flex items-center gap-3 shadow-xs">
+          <canvas id="shop-farm-icon" width="56" height="56" class="rounded-2xl bg-white border-2 border-teal-500 shrink-0"></canvas>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-600 text-white">ショップ限定</span>
+              <span id="shop-farm-owned" class="text-[11px] font-extrabold text-teal-700">未所持</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">ファーム卵</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              置くのに500円 / MAX: 毎ウェーブ1,200円（数が増えると獲得額もUP！）<br>
+              <span class="text-teal-700">🕶️ ウェーブクリア時に資金生産！ファーム卵の数でボーナス増加！</span>
+            </p>
+          </div>
+          <button id="btn-buy-farm" class="sketch-btn bg-teal-400 hover:bg-teal-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 shrink-0 flex flex-col items-center">
+            <span id="btn-buy-farm-label">購入する</span>
+            <span class="text-[11px] text-teal-950">💰 2,000円</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：持ち物（インベントリ＆装備画面） -->
+  <div id="modal-inventory" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-amber-300 border-b-3 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🎒</span>
+          <h2 class="font-extrabold text-lg sm:text-xl text-slate-900">持ち物（キャラクター装備）</h2>
+        </div>
+        <button id="btn-close-inventory" class="sketch-btn bg-white px-3 py-1 font-extrabold text-sm">閉じる</button>
+      </div>
+
+      <div class="p-3 bg-amber-50 border-b border-amber-200 text-xs sm:text-sm font-bold text-slate-700">
+        キャラをタップすると下の5つの枠に「装備 / 解除」できます。<br>
+        <span class="text-indigo-600">※ガチャで同じキャラが被ると初期LvがUP（最大Lv.3 MAX）！</span><br>
+        <span class="text-rose-600">※基地の体力が0になっても、キャラと初期Lvは消えません！</span>
+      </div>
+
+      <div class="px-3 pt-2.5">
+        <div class="text-xs font-extrabold text-slate-500 mb-1">現在の装備枠（5枠）</div>
+        <div id="modal-equip-preview" class="grid grid-cols-5 gap-2 bg-slate-100 p-2 rounded-xl border-2 border-slate-300"></div>
+      </div>
+
+      <div id="inventory-list" class="p-3 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- モーダル：ガチャ画面 -->
+  <div id="modal-gacha" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-gradient-to-r from-pink-400 to-rose-500 border-b-3 border-slate-800 flex items-center justify-between text-white">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🥚</span>
+          <h2 class="font-extrabold text-lg sm:text-xl">タマゴガチャ</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="bg-white/20 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-extrabold">
+            💰 <span id="gacha-money">250</span><span id="gacha-money-unit">円</span>
+          </div>
+          <button id="btn-close-gacha" class="sketch-btn bg-white text-slate-900 px-3 py-1 font-extrabold text-sm">閉じる</button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 flex flex-col items-center">
+        <div id="gacha-stage" class="w-full min-h-[170px] bg-gradient-to-b from-sky-100 to-amber-50 border-3 border-slate-700 rounded-2xl p-3 flex flex-col items-center justify-center mb-4 relative overflow-hidden">
+          <div id="gacha-idle" class="flex flex-col items-center text-center">
+            <div class="text-5xl mb-2 animate-float">🥚✨</div>
+            <p class="font-extrabold text-slate-700 text-sm sm:text-base">強力な卵や伝説の鶏をゲットしよう！</p>
+            <p class="text-xs text-slate-500 mt-0.5">被ったキャラは配置時の初期LvがUP（最大Lv.3 MAX）！</p>
+          </div>
+          <div id="gacha-results" class="hidden w-full grid grid-cols-1 gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 w-full mb-4">
+          <button id="btn-pull-1" class="sketch-btn bg-amber-300 hover:bg-amber-400 py-2.5 px-1.5 flex flex-col items-center justify-center">
+            <span class="font-extrabold text-sm sm:text-base text-slate-900">1回引く</span>
+            <span class="text-[11px] font-bold text-slate-700">💰 100円</span>
+          </button>
+          <button id="btn-pull-10" class="sketch-btn bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 py-2.5 px-1.5 flex flex-col items-center justify-center text-white">
+            <span class="font-extrabold text-sm sm:text-base">10連ガチャ</span>
+            <span class="text-[11px] font-bold text-amber-100">💰 900円</span>
+          </button>
+          <button id="btn-pull-lucky" class="sketch-btn bg-gradient-to-b from-purple-500 via-pink-500 to-rose-500 hover:from-purple-600 hover:to-rose-600 py-2.5 px-1.5 flex flex-col items-center justify-center text-white relative">
+            <span class="absolute -top-2 right-1 bg-yellow-300 text-slate-900 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border border-slate-800">高確率!</span>
+            <span class="font-extrabold text-xs sm:text-sm">🍀ラッキー</span>
+            <span class="text-[11px] font-bold text-pink-100">1回 900円</span>
+          </button>
+        </div>
+
+        <div class="w-full bg-white border-2 border-slate-300 rounded-xl p-2.5">
+          <div class="flex items-center justify-between mb-1.5 pb-1 border-b border-slate-200">
+            <div class="flex items-center gap-1 flex-wrap">
+              <button id="tab-rate-normal" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-300 text-slate-900">通常確率</button>
+              <button id="tab-rate-lucky" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-pink-100">🍀ラッキー確率</button>
+              <span id="gacha-luck-indicator" class="hidden text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-yellow-300 text-slate-900 border border-slate-700">🍀2倍ラック中!</span>
+            </div>
+            <span class="text-[10px] font-bold text-slate-500">コスト / MAX時</span>
+          </div>
+          <div id="gacha-rates-list" class="space-y-1 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：ゲームオーバー（基地体力0時のリセット画面） -->
+  <div id="modal-gameover" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="sketch-box w-full max-w-md p-6 text-center animate-pop bg-white">
+      <div class="text-5xl mb-2">💥🏰💥</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-rose-600 mb-1">基地が破壊された！</h2>
+      <p class="text-sm font-bold text-slate-600 mb-4">到達ウェーブ: <span id="go-wave" class="text-xl text-indigo-600 font-extrabold">1</span></p>
+
+      <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3 mb-5 text-left text-xs sm:text-sm font-bold text-slate-700 space-y-1">
+        <div class="text-amber-800 font-extrabold">✨ 引き継ぎボーナス：</div>
+        <div>・ガチャやショップで手に入れた<span class="text-rose-600">キャラクターは全てそのまま</span>残ります！</div>
+        <div>・装備中の5枠も維持されたままウェーブ1から再挑戦できます。</div>
+      </div>
+
+      <button id="btn-restart" class="w-full sketch-btn bg-emerald-400 hover:bg-emerald-500 py-3.5 text-lg font-extrabold text-slate-900">
+        🔄 ウェーブ1から再挑戦する
+      </button>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-msg" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    メッセージ
+  </div>
+
+<script>
+const soundEngine = {
+  ctx: null,
+  enabled: true,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+  play(type) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    if (type === 'place') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(560, now + 0.09);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'upgrade') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.setValueAtTime(554, now + 0.06);
+      osc.frequency.setValueAtTime(659, now + 0.12);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (type === 'gacha') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523, now);
+      osc.frequency.setValueAtTime(659, now + 0.07);
+      osc.frequency.setValueAtTime(784, now + 0.14);
+      osc.frequency.setValueAtTime(1046, now + 0.21);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'kill') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } else if (type === 'baseHit') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.18);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    } else if (type === 'emp') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(65, now + 0.35);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.start(now);
+      osc.stop(now + 0.36);
+    } else if (type === 'explosion') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      osc.start(now);
+      osc.stop(now + 0.58);
+    }
+  }
+};
+
+const MAX_UNIT_LEVEL = 3;
+
+const UNIT_TYPES = {
+  normal: {
+    id: 'normal',
+    name: 'ノーマル卵',
+    rarity: 'ノーマル',
+    rarityColor: '#64748b',
+    bgColor: '#f1f5f9',
+    rate: 45.0,
+    cost: 100,
+    maxDamage: 50,
+    maxRange: 5,
+    maxSpeed: 0.5,
+    lv1Damage: 20,
+    lv1Range: 3.8,
+    lv1Speed: 0.7,
+    aoe: false,
+    desc: '基本の卵。Lv.MAXでダメージ50・範囲5・0.5秒攻撃！'
+  },
+  rare: {
+    id: 'rare',
+    name: 'レア卵',
+    rarity: 'レア',
+    rarityColor: '#0ea5e9',
+    bgColor: '#e0f2fe',
+    rate: 30.0,
+    cost: 200,
+    maxDamage: 40,
+    maxRange: 10,
+    maxSpeed: 2.0,
+    lv1Damage: 18,
+    lv1Range: 7.0,
+    lv1Speed: 2.4,
+    aoe: true,
+    desc: '右に白い翼を持つ。範囲内の敵すべてにダメージ！'
+  },
+  epic: {
+    id: 'epic',
+    name: 'エピック卵',
+    rarity: 'エピック',
+    rarityColor: '#a855f7',
+    bgColor: '#f3e8ff',
+    rate: 19.89,
+    cost: 400,
+    maxDamage: 20,
+    maxRange: 5,
+    maxSpeed: 0.1,
+    lv1Damage: 10,
+    lv1Range: 3.8,
+    lv1Speed: 0.22,
+    aoe: false,
+    desc: '小柄でくちばし付き。Lv.MAXで0.1秒の超高速連射！'
+  },
+  legend: {
+    id: 'legend',
+    name: 'レジェンド卵',
+    rarity: 'レジェンド',
+    rarityColor: '#eab308',
+    bgColor: '#fef9c3',
+    rate: 5.0,
+    cost: 700,
+    maxDamage: 300,
+    maxRange: 5,
+    maxSpeed: 1.5,
+    lv1Damage: 130,
+    lv1Range: 3.8,
+    lv1Speed: 2.0,
+    aoe: false,
+    desc: '大きなブーツを履いた卵。Lv.MAXで一撃300ダメージ！'
+  },
+  mythic: {
+    id: 'mythic',
+    name: 'ミシック卵',
+    rarity: 'ミシック',
+    rarityColor: '#ec4899',
+    bgColor: '#fce7f3',
+    rate: 1.0,
+    cost: 1500,
+    maxDamage: 200,
+    maxRange: 15,
+    maxSpeed: 1.0,
+    lv1Damage: 90,
+    lv1Range: 10.0,
+    lv1Speed: 1.4,
+    aoe: true,
+    desc: '両翼とくちばしを持つ。Lv.MAXで範囲15の全体攻撃！'
+  },
+  god: {
+    id: 'god',
+    name: 'ゴッド卵',
+    rarity: 'ゴッド',
+    rarityColor: '#ef4444',
+    bgColor: '#fee2e2',
+    rate: 0.1,
+    cost: 4000,
+    maxDamage: 200,
+    maxRange: 25,
+    maxSpeed: 0.2,
+    lv1Damage: 90,
+    lv1Range: 17.0,
+    lv1Speed: 0.36,
+    aoe: false,
+    desc: '赤い瞳を持つ神の卵。Lv.MAXで範囲25・200ダメージの単体攻撃！'
+  },
+  ultimate: {
+    id: 'ultimate',
+    name: 'アルティメット卵',
+    rarity: 'アルティメット',
+    rarityColor: '#f97316',
+    bgColor: '#ffedd5',
+    rate: 0.01,
+    cost: 6000,
+    maxDamage: 1500,
+    maxRange: 20,
+    maxSpeed: 0.2,
+    lv1Damage: 680,
+    lv1Range: 13.0,
+    lv1Speed: 0.36,
+    aoe: false,
+    desc: 'サングラスと銃を持つ伝説の卵！Lv.MAXで1500ダメージの単体攻撃！'
+  },
+  hat: {
+    id: 'hat',
+    name: '帽子卵',
+    rarity: 'ショップ限定',
+    rarityColor: '#4f46e5',
+    bgColor: '#e0e7ff',
+    rate: 0,
+    cost: 1000,
+    maxDamage: 250,
+    maxRange: 15,
+    maxSpeed: 1.5,
+    lv1Damage: 110,
+    lv1Range: 10.0,
+    lv1Speed: 1.9,
+    aoe: false,
+    pierceHat: true,
+    desc: 'シルクハットを前に投げて貫通攻撃！触れた敵すべてにダメージ！'
+  },
+  builder: {
+    id: 'builder',
+    name: 'ビルダー卵',
+    rarity: 'ショップ限定',
+    rarityColor: '#d97706',
+    bgColor: '#fef3c7',
+    rate: 0,
+    cost: 2500,
+    maxDamage: 0,
+    maxRange: 10,
+    maxSpeed: 15,
+    lv1Damage: 0,
+    lv1Range: 7.0,
+    lv1Speed: 20,
+    aoe: false,
+    isBuilder: true,
+    trapDuration: 3,
+    desc: '範囲内の敵の道にトラップを設置！踏んだ敵を3秒間足止め！'
+  },
+  bomb: {
+    id: 'bomb',
+    name: '爆弾卵',
+    rarity: 'ショップ限定',
+    rarityColor: '#e11d48',
+    bgColor: '#ffe4e6',
+    rate: 0,
+    cost: 20000,
+    maxDamage: 1000000,
+    maxRange: 999,
+    maxSpeed: 0,
+    lv1Damage: 450000,
+    lv1Range: 999,
+    lv1Speed: 0,
+    aoe: true,
+    isBomb: true,
+    desc: '置くと右下に爆発ボタン出現！押すとマップ全体に超大ダメージを与えて消える！'
+  },
+  farm: {
+    id: 'farm',
+    name: 'ファーム卵',
+    rarity: 'ショップ限定',
+    rarityColor: '#0d9488',
+    bgColor: '#ccfbf1',
+    rate: 0,
+    cost: 500,
+    maxDamage: 1200,
+    maxRange: 0,
+    maxSpeed: 0,
+    lv1Damage: 300,
+    lv1Range: 0,
+    lv1Speed: 0,
+    aoe: false,
+    isFarm: true,
+    desc: 'Lv.MAXで毎ウェーブ1,200円獲得！ファーム卵の数が増えると1体あたりの収入も増加！'
+  }
+};
+
+const UNIT_ORDER = ['normal', 'rare', 'epic', 'legend', 'mythic', 'god', 'ultimate', 'hat', 'builder', 'bomb', 'farm'];
+const GACHA_UNIT_ORDER = ['normal', 'rare', 'epic', 'legend', 'mythic', 'god', 'ultimate'];
+
+const LUCKY_GACHA_RATES = {
+  normal: 25.0,
+  rare: 34.0,
+  epic: 26.0,
+  legend: 10.0,
+  mythic: 3.0,
+  god: 1.5,
+  ultimate: 0.5
+};
+
+const NORMAL_GACHA_RATES_2X = {
+  normal: 44.0,
+  rare: 29.0,
+  epic: 19.78,
+  legend: 5.0,
+  mythic: 2.0,
+  god: 0.2,
+  ultimate: 0.02
+};
+
+const LUCKY_GACHA_RATES_2X = {
+  normal: 23.0,
+  rare: 33.0,
+  epic: 24.0,
+  legend: 10.0,
+  mythic: 6.0,
+  god: 3.0,
+  ultimate: 1.0
+};
+
+function isDoubleLuckActive() {
+  return Date.now() < gameState.luckBoostEndTime;
+}
+
+function getActiveGachaRates(isLucky = false) {
+  const boosted = isDoubleLuckActive();
+  if (isLucky) {
+    return boosted ? LUCKY_GACHA_RATES_2X : LUCKY_GACHA_RATES;
+  }
+  if (boosted) {
+    return NORMAL_GACHA_RATES_2X;
+  }
+  const base = {};
+  GACHA_UNIT_ORDER.forEach(id => { base[id] = UNIT_TYPES[id].rate; });
+  return base;
+}
+
+const ENEMY_TYPES = {
+  magao: { id: 'magao', name: '真顔', hp: 20, reward: 2, speed: 62, radius: 17, color: '#475569', baseDamage: 10 },
+  smile: { id: 'smile', name: 'スマイル', hp: 50, reward: 5, speed: 58, radius: 14, color: '#38bdf8', baseDamage: 15 },
+  nikoniko: { id: 'nikoniko', name: 'ニコニコ', hp: 100, reward: 10, speed: 52, radius: 15, color: '#facc15', baseDamage: 20 },
+  sad: { id: 'sad', name: '悲しい', hp: 150, reward: 20, speed: 46, radius: 15, color: '#fb7185', baseDamage: 25 },
+  iyami: { id: 'iyami', name: '嫌味', hp: 300, reward: 30, speed: 42, radius: 16, color: '#a3e635', baseDamage: 30 },
+  cyan: { id: 'cyan', name: '水色', hp: 600, reward: 50, speed: 36, radius: 18, color: '#2dd4bf', baseDamage: 40 },
+  purple: { id: 'purple', name: '紫', hp: 1000, reward: 100, speed: 95, radius: 12, color: '#a855f7', baseDamage: 50 },
+  demon: { id: 'demon', name: '悪魔', hp: 5000, reward: 300, speed: 26, radius: 24, color: '#1e293b', baseDamage: 80 },
+  pink: { id: 'pink', name: 'ピンク', hp: 20000, reward: 1000, speed: 22, radius: 26, color: '#f472b6', baseDamage: 100 },
+  upside: { id: 'upside', name: '反対', hp: 150000, reward: 3000, speed: 17, radius: 32, color: '#334155', baseDamage: 150 },
+  orange: { id: 'orange', name: 'オレンジ', hp: 500000, reward: 10000, speed: 14, radius: 36, color: '#fb923c', baseDamage: 200 },
+  megaRedSmile: { id: 'megaRedSmile', name: 'めっちゃ大きい赤いスマイル', hp: 1500000, reward: 40000, speed: 10, radius: 46, color: '#ef4444', baseDamage: 200 },
+  megaBlueDemon: {
+    id: 'megaBlueDemon',
+    name: 'めっちゃ大きい青い悪魔',
+    hp: 1500000,
+    reward: 50000,
+    speed: 30,
+    radius: 48,
+    color: '#2563eb',
+    baseDamage: 200,
+    empInterval: 10,
+    empDownDuration: 2
+  }
+};
+
+const SAVE_STORAGE_KEY = 'egg_smile_td_saves_v1';
+
+const gameState = {
+  ownedUnits: {
+    normal: { count: 1, startLevel: 1 }
+  },
+  equippedSlots: ['normal', null, null, null, null],
+  bestWave: 1,
+
+  money: 250,
+  infiniteMoney: false,
+  waveSkipUnlocked: false,
+  baseHp: 200,
+  baseMaxHp: 200,
+  wave: 1,
+  waveProgress: 0,
+  gameSpeed: 1,
+  isGameOver: false,
+
+  selectedSlotIndex: null,
+  inspectedUnitId: null,
+  luckBoostEndTime: 0,
+
+  placedUnits: [],
+  maxPlacedUnits: 15,
+  traps: [],
+  enemies: [],
+  projectiles: [],
+  effects: [],
+  floatingTexts: [],
+
+  waveQueue: [],
+  waveTotalEnemies: 0,
+  waveSpawnedCount: 0,
+  waveDefeatedOrPassed: 0,
+  spawnTimer: 0,
+  waveIntervalTimer: 0,
+  isWaveActive: false,
+
+  waypoints: [],
+  pathWidth: 38,
+  rangeUnitScale: 14,
+  mobileScale: 1,
+  worldScale: 1,
+  worldOffsetX: 0,
+  worldOffsetY: 0
+};
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let canvasWidth = 0;
+let canvasHeight = 0;
+
+// PC基準の固定レイアウト座標（1280x720相当）
+const PC_BASE_WIDTH = 1280;
+const PC_BASE_HEIGHT = 720;
+const PC_BASE_PATH_WIDTH = 38;
+const PC_BASE_RANGE_SCALE = 14;
+const PC_BASE_WAYPOINTS = [
+  { x: 281.6, y: 172.8 },
+  { x: 281.6, y: 345.6 },
+  { x: 716.8, y: 345.6 },
+  { x: 716.8, y: 241.92 },
+  { x: 972.8, y: 241.92 },
+  { x: 972.8, y: 552.96 },
+  { x: 559.104, y: 552.96 },
+  { x: 559.104, y: 449.28 },
+  { x: 435.2, y: 449.28 },
+  { x: 435.2, y: 518.4 }
+];
+
+function resizeCanvas() {
+  const container = document.getElementById('canvas-container');
+  const dpr = window.devicePixelRatio || 1;
+  const oldScale = gameState.worldScale;
+  const oldOffsetX = gameState.worldOffsetX;
+  const oldOffsetY = gameState.worldOffsetY;
+  const hadPreviousWorld = gameState.waypoints.length > 0 && oldScale > 0;
+
+  canvasWidth = container.clientWidth;
+  canvasHeight = container.clientHeight;
+  canvas.width = canvasWidth * dpr;
+  canvas.height = canvasHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const isMobile = canvasWidth < 640;
+  // スマホでもPCと全く同じ形・比率・サイズになるようワールド座標系を適用
+  const safeTop = isMobile ? 108 : 96;
+  const safeBottom = isMobile ? 124 : 112;
+  const availW = Math.max(220, canvasWidth - 16);
+  const availH = Math.max(220, canvasHeight - safeTop - safeBottom);
+
+  const worldScale = isMobile
+    ? Math.min(availW / PC_BASE_WIDTH, availH / PC_BASE_HEIGHT) * 1.45
+    : 0.9;
+
+  const worldWidth = PC_BASE_WIDTH * worldScale;
+  const worldHeight = PC_BASE_HEIGHT * worldScale;
+  const worldOffsetX = (canvasWidth - worldWidth) * 0.5;
+  const worldOffsetY = safeTop + (availH - worldHeight) * 0.5;
+
+  gameState.worldScale = worldScale;
+  gameState.worldOffsetX = worldOffsetX;
+  gameState.worldOffsetY = worldOffsetY;
+  gameState.mobileScale = worldScale;
+
+  gameState.pathWidth = PC_BASE_PATH_WIDTH * worldScale;
+  gameState.rangeUnitScale = PC_BASE_RANGE_SCALE * worldScale;
+
+  const oldWaypoints = gameState.waypoints;
+  gameState.waypoints = PC_BASE_WAYPOINTS.map(pt => ({
+    x: worldOffsetX + pt.x * worldScale,
+    y: worldOffsetY + pt.y * worldScale
+  }));
+
+  if (hadPreviousWorld) {
+    gameState.placedUnits.forEach(u => {
+      const worldX = (u.x - oldOffsetX) / oldScale;
+      const worldY = (u.y - oldOffsetY) / oldScale;
+      u.x = worldOffsetX + worldX * worldScale;
+      u.y = worldOffsetY + worldY * worldScale;
+    });
+
+    gameState.traps.forEach(tr => {
+      const worldX = (tr.x - oldOffsetX) / oldScale;
+      const worldY = (tr.y - oldOffsetY) / oldScale;
+      tr.x = worldOffsetX + worldX * worldScale;
+      tr.y = worldOffsetY + worldY * worldScale;
+    });
+  }
+
+  if (oldWaypoints.length > 0 && gameState.enemies.length > 0) {
+    gameState.enemies.forEach(enemy => {
+      const idx = Math.min(enemy.wpIndex, gameState.waypoints.length - 2);
+      const p1 = gameState.waypoints[idx];
+      const p2 = gameState.waypoints[idx + 1];
+      enemy.x = p1.x + (p2.x - p1.x) * (enemy.segProgress || 0);
+      enemy.y = p1.y + (p2.y - p1.y) * (enemy.segProgress || 0);
+    });
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+function drawUnitCharacter(c, typeId, x, y, radius, time = 0) {
+  c.save();
+  c.translate(x, y);
+
+  const bob = Math.sin(time * 5) * 1.5;
+  c.translate(0, bob);
+
+  c.lineWidth = Math.max(2, radius * 0.11);
+  c.strokeStyle = '#1e293b';
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  if (typeId === 'ultimate') {
+    const r = radius;
+    c.beginPath();
+    c.moveTo(-r * 0.25, r * 0.62);
+    c.lineTo(-r * 0.25, r * 1.02);
+    c.lineTo(-r * 0.42, r * 1.02);
+
+    c.moveTo(r * 0.25, r * 0.62);
+    c.lineTo(r * 0.25, r * 1.02);
+    c.lineTo(r * 0.08, r * 1.02);
+    c.stroke();
+
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(0, -r * 0.85);
+    c.bezierCurveTo(r * 0.58, -r * 0.85, r * 0.68, r * 0.15, r * 0.55, r * 0.55);
+    c.bezierCurveTo(r * 0.4, r * 0.78, -r * 0.4, r * 0.78, -r * 0.55, r * 0.55);
+    c.bezierCurveTo(-r * 0.68, r * 0.15, -r * 0.58, -r * 0.85, 0, -r * 0.85);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#1e293b';
+    c.fillRect(-r * 0.48, -r * 0.36, r * 0.36, r * 0.24);
+    c.fillRect(-r * 0.04, -r * 0.36, r * 0.36, r * 0.24);
+    c.strokeRect(-r * 0.48, -r * 0.36, r * 0.36, r * 0.24);
+    c.strokeRect(-r * 0.04, -r * 0.36, r * 0.36, r * 0.24);
+    c.beginPath();
+    c.moveTo(-r * 0.12, -r * 0.24);
+    c.lineTo(-r * 0.04, -r * 0.24);
+    c.stroke();
+
+    c.fillStyle = '#fde047';
+    c.beginPath();
+    c.moveTo(-r * 0.1, -r * 0.02);
+    c.lineTo(-r * 0.46, r * 0.06);
+    c.lineTo(-r * 0.1, r * 0.16);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#e2e8f0';
+    c.beginPath();
+    c.moveTo(r * 0.52, -r * 0.28);
+    c.lineTo(r * 1.12, -r * 0.56);
+    c.lineTo(r * 1.22, -r * 0.36);
+    c.lineTo(r * 0.85, -r * 0.18);
+    c.lineTo(r * 0.85, r * 0.05);
+    c.lineTo(r * 0.64, r * 0.05);
+    c.lineTo(r * 0.64, -r * 0.12);
+    c.lineTo(r * 0.45, -r * 0.12);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.restore();
+    return;
+  }
+
+  const scale = typeId === 'epic' ? 0.82 : 1.0;
+  const r = radius * scale;
+
+  if (typeId === 'legend') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(-r * 0.42, r * 0.55);
+    c.lineTo(-r * 0.42, r * 1.05);
+    c.lineTo(r * 0.05, r * 1.05);
+    c.lineTo(r * 0.05, r * 0.84);
+    c.lineTo(-r * 0.18, r * 0.84);
+    c.lineTo(-r * 0.18, r * 0.55);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.beginPath();
+    c.moveTo(r * 0.08, r * 0.55);
+    c.lineTo(r * 0.08, r * 1.05);
+    c.lineTo(r * 0.56, r * 1.05);
+    c.lineTo(r * 0.56, r * 0.84);
+    c.lineTo(r * 0.32, r * 0.84);
+    c.lineTo(r * 0.32, r * 0.55);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else {
+    c.beginPath();
+    c.moveTo(-r * 0.25, r * 0.62);
+    c.lineTo(-r * 0.25, r * 1.02);
+    c.lineTo(-r * 0.42, r * 1.02);
+
+    c.moveTo(r * 0.25, r * 0.62);
+    c.lineTo(r * 0.25, r * 1.02);
+    c.lineTo(r * 0.08, r * 1.02);
+    c.stroke();
+  }
+
+  if (typeId === 'rare' || typeId === 'mythic') {
+    const flap = Math.sin(time * 8) * 0.15;
+    c.save();
+    c.translate(r * 0.52, -r * 0.05);
+    c.rotate(flap);
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(0, -r * 0.15);
+    c.lineTo(r * 0.72, -r * 0.45);
+    c.lineTo(r * 0.65, -r * 0.12);
+    c.lineTo(r * 0.75, 0.05);
+    c.lineTo(r * 0.55, r * 0.22);
+    c.lineTo(0, r * 0.22);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  if (typeId === 'mythic') {
+    const flap = Math.sin(time * 8) * 0.15;
+    c.save();
+    c.translate(-r * 0.52, -r * 0.05);
+    c.rotate(-flap);
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(0, -r * 0.15);
+    c.lineTo(-r * 0.72, -r * 0.45);
+    c.lineTo(-r * 0.65, -r * 0.12);
+    c.lineTo(-r * 0.75, 0.05);
+    c.lineTo(-r * 0.55, r * 0.22);
+    c.lineTo(0, r * 0.22);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+
+  c.fillStyle = typeId === 'bomb' ? '#1e293b' : '#ffffff';
+  c.beginPath();
+  c.moveTo(0, -r * 0.85);
+  c.bezierCurveTo(r * 0.58, -r * 0.85, r * 0.68, r * 0.15, r * 0.55, r * 0.55);
+  c.bezierCurveTo(r * 0.4, r * 0.78, -r * 0.4, r * 0.78, -r * 0.55, r * 0.55);
+  c.bezierCurveTo(-r * 0.68, r * 0.15, -r * 0.58, -r * 0.85, 0, -r * 0.85);
+  c.closePath();
+  c.fill();
+  c.stroke();
+
+  if (typeId === 'epic' || typeId === 'mythic' || typeId === 'god') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(-r * 0.12, -r * 0.16);
+    c.lineTo(-r * 0.54, -r * 0.04);
+    c.lineTo(-r * 0.12, r * 0.08);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+
+  if (typeId === 'god') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(r * 0.22, -r * 0.25, r * 0.22, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#ef4444';
+    c.beginPath();
+    c.arc(r * 0.22, -r * 0.25, r * 0.11, 0, Math.PI * 2);
+    c.fill();
+  } else if (typeId === 'hat') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.ellipse(0, -r * 0.72, r * 0.78, r * 0.16, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    c.fillRect(-r * 0.44, -r * 1.24, r * 0.88, r * 0.52);
+    c.strokeRect(-r * 0.44, -r * 1.24, r * 0.88, r * 0.52);
+
+    c.fillStyle = '#1e293b';
+    c.beginPath();
+    c.arc(-r * 0.22, -r * 0.22, r * 0.07, 0, Math.PI * 2);
+    c.arc(r * 0.22, -r * 0.22, r * 0.07, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.moveTo(-r * 0.22, r * 0.12);
+    c.lineTo(r * 0.22, r * 0.12);
+    c.stroke();
+  } else if (typeId === 'builder') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(0, -r * 0.66, r * 0.58, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.beginPath();
+    c.ellipse(0, -r * 0.66, r * 0.74, r * 0.12, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(r * 0.68, -r * 0.55);
+    c.quadraticCurveTo(r * 1.05, -r * 0.65, r * 1.25, -r * 0.35);
+    c.quadraticCurveTo(r * 0.95, -r * 0.42, r * 0.68, -r * 0.55);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.beginPath();
+    c.moveTo(r * 0.92, -r * 0.46);
+    c.lineTo(r * 0.92, r * 0.22);
+    c.stroke();
+  } else if (typeId === 'bomb') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(-r * 0.18, -r * 0.72);
+    c.lineTo(r * 0.16, -r * 0.72);
+    c.lineTo(-r * 0.32, r * 0.62);
+    c.lineTo(-r * 0.52, r * 0.52);
+    c.closePath();
+    c.fill();
+
+    c.beginPath();
+    c.moveTo(0.02 * r, -r * 0.45);
+    c.lineTo(r * 0.24, -r * 0.45);
+    c.lineTo(r * 0.46, r * 0.52);
+    c.lineTo(r * 0.24, r * 0.52);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = '#ffffff';
+    c.fillRect(-r * 0.16, -r * 0.98, r * 0.32, r * 0.16);
+    c.strokeRect(-r * 0.16, -r * 0.98, r * 0.32, r * 0.16);
+
+    c.beginPath();
+    c.moveTo(0, -r * 0.98);
+    c.quadraticCurveTo(r * 0.24, -r * 1.28, r * 0.44, -r * 1.12);
+    c.stroke();
+  } else if (typeId === 'farm') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.ellipse(0, -r * 0.72, r * 0.76, r * 0.15, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    c.fillRect(-r * 0.42, -r * 1.22, r * 0.84, r * 0.5);
+    c.strokeRect(-r * 0.42, -r * 1.22, r * 0.84, r * 0.5);
+
+    c.fillStyle = '#1e293b';
+    c.fillRect(-r * 0.46, -r * 0.34, r * 0.36, r * 0.24);
+    c.fillRect(r * 0.06, -r * 0.34, r * 0.36, r * 0.24);
+    c.strokeRect(-r * 0.46, -r * 0.34, r * 0.36, r * 0.24);
+    c.strokeRect(r * 0.06, -r * 0.34, r * 0.36, r * 0.24);
+    c.beginPath();
+    c.moveTo(-r * 0.1, -r * 0.22);
+    c.lineTo(r * 0.06, -r * 0.22);
+    c.stroke();
+  }
+
+  c.restore();
+}
+
+function drawEnemyCharacter(c, enemy, time = 0) {
+  const def = ENEMY_TYPES[enemy.typeId];
+  const r = def.radius * gameState.mobileScale;
+
+  c.save();
+  c.translate(enemy.x, enemy.y);
+
+  const wobble = Math.sin(time * 8 + enemy.id) * 0.08;
+  c.rotate(wobble);
+
+  c.lineWidth = Math.max(2, r * 0.11);
+  c.strokeStyle = def.color;
+  c.fillStyle = '#ffffff';
+
+  c.beginPath();
+  c.arc(0, 0, r, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+
+  c.fillStyle = def.color;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  switch (enemy.typeId) {
+    case 'magao':
+      c.beginPath();
+      c.arc(-r * 0.32, -r * 0.18, r * 0.13, 0, Math.PI * 2);
+      c.arc(r * 0.32, -r * 0.18, r * 0.13, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(-r * 0.38, r * 0.3);
+      c.lineTo(r * 0.38, r * 0.3);
+      c.stroke();
+      break;
+
+    case 'smile':
+      c.beginPath();
+      c.arc(-r * 0.32, -r * 0.2, r * 0.12, 0, Math.PI * 2);
+      c.arc(r * 0.32, -r * 0.2, r * 0.12, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(0, r * 0.08, r * 0.42, 0.15 * Math.PI, 0.85 * Math.PI);
+      c.stroke();
+      break;
+
+    case 'nikoniko':
+      c.beginPath();
+      c.arc(-r * 0.32, -r * 0.12, r * 0.18, Math.PI * 1.1, Math.PI * 1.9);
+      c.stroke();
+      c.beginPath();
+      c.arc(r * 0.32, -r * 0.12, r * 0.18, Math.PI * 1.1, Math.PI * 1.9);
+      c.stroke();
+      c.beginPath();
+      c.arc(0, r * 0.08, r * 0.45, 0.1 * Math.PI, 0.9 * Math.PI);
+      c.stroke();
+      break;
+
+    case 'sad':
+      c.beginPath();
+      c.arc(-r * 0.32, -r * 0.18, r * 0.12, 0, Math.PI * 2);
+      c.arc(r * 0.32, -r * 0.18, r * 0.12, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(0, r * 0.45, r * 0.35, Math.PI * 1.15, Math.PI * 1.85);
+      c.stroke();
+      break;
+
+    case 'iyami':
+      c.beginPath();
+      c.moveTo(-r * 0.48, -r * 0.35);
+      c.lineTo(-r * 0.18, -r * 0.18);
+      c.lineTo(-r * 0.48, -r * 0.02);
+      c.moveTo(r * 0.48, -r * 0.35);
+      c.lineTo(r * 0.18, -r * 0.18);
+      c.lineTo(r * 0.48, -r * 0.02);
+      c.moveTo(-r * 0.4, r * 0.32);
+      c.lineTo(r * 0.4, r * 0.32);
+      c.stroke();
+      break;
+
+    case 'cyan':
+      c.beginPath();
+      c.moveTo(-r * 0.52, -r * 0.25);
+      c.lineTo(-r * 0.12, -r * 0.25);
+      c.arc(-r * 0.32, -r * 0.25, r * 0.18, 0, Math.PI);
+      c.moveTo(r * 0.12, -r * 0.25);
+      c.lineTo(r * 0.52, -r * 0.25);
+      c.arc(r * 0.32, -r * 0.25, r * 0.18, 0, Math.PI);
+      c.moveTo(-r * 0.42, r * 0.3);
+      c.lineTo(r * 0.42, r * 0.3);
+      c.stroke();
+      break;
+
+    case 'purple':
+      c.beginPath();
+      c.arc(-r * 0.3, -r * 0.18, r * 0.12, 0, Math.PI * 2);
+      c.arc(r * 0.3, -r * 0.18, r * 0.12, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(-r * 0.32, r * 0.28);
+      c.lineTo(r * 0.32, r * 0.28);
+      c.stroke();
+      break;
+
+    case 'demon':
+      c.beginPath();
+      c.moveTo(-r * 0.5, -r * 0.38);
+      c.lineTo(-r * 0.12, -r * 0.15);
+      c.moveTo(r * 0.5, -r * 0.38);
+      c.lineTo(r * 0.12, -r * 0.15);
+      c.stroke();
+      c.beginPath();
+      c.arc(-r * 0.3, -r * 0.1, r * 0.11, 0, Math.PI * 2);
+      c.arc(r * 0.3, -r * 0.1, r * 0.11, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(0, r * 0.45, r * 0.38, Math.PI * 1.15, Math.PI * 1.85);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(r * 0.15, r * 0.18);
+      c.lineTo(r * 0.24, r * 0.42);
+      c.lineTo(r * 0.34, r * 0.22);
+      c.stroke();
+      break;
+
+    case 'pink':
+      c.beginPath();
+      c.moveTo(-r * 0.48, -r * 0.35);
+      c.lineTo(-r * 0.12, -r * 0.12);
+      c.moveTo(r * 0.48, -r * 0.35);
+      c.lineTo(r * 0.12, -r * 0.12);
+      c.moveTo(-r * 0.38, r * 0.28);
+      c.lineTo(r * 0.38, r * 0.28);
+      c.stroke();
+      break;
+
+    case 'upside':
+      c.beginPath();
+      c.arc(0, -r * 0.15, r * 0.48, Math.PI * 1.15, Math.PI * 1.85);
+      c.stroke();
+      c.beginPath();
+      c.arc(-r * 0.28, r * 0.25, r * 0.22, 0, Math.PI * 2);
+      c.arc(r * 0.28, r * 0.25, r * 0.22, 0, Math.PI * 2);
+      c.stroke();
+      break;
+
+    case 'orange':
+      c.beginPath();
+      c.arc(-r * 0.3, -r * 0.18, r * 0.11, 0, Math.PI * 2);
+      c.arc(r * 0.3, -r * 0.18, r * 0.11, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      for (let i = -1; i <= 1; i++) {
+        c.moveTo(-r * 0.52 + i * r * 0.1, r * 0.02);
+        c.lineTo(-r * 0.6 + i * r * 0.1, r * 0.16);
+        c.moveTo(r * 0.52 + i * r * 0.1, r * 0.02);
+        c.lineTo(r * 0.44 + i * r * 0.1, r * 0.16);
+      }
+      c.moveTo(-r * 0.3, r * 0.34);
+      c.lineTo(r * 0.3, r * 0.34);
+      c.stroke();
+      break;
+
+    case 'megaRedSmile':
+      c.fillStyle = '#fef2f2';
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#ef4444';
+      c.beginPath();
+      c.arc(-r * 0.32, -r * 0.2, r * 0.13, 0, Math.PI * 2);
+      c.arc(r * 0.32, -r * 0.2, r * 0.13, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(0, r * 0.08, r * 0.48, 0.12 * Math.PI, 0.88 * Math.PI);
+      c.stroke();
+      break;
+
+    case 'megaBlueDemon':
+      c.fillStyle = '#eff6ff';
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#1d4ed8';
+      c.beginPath();
+      c.moveTo(-r * 0.68, -r * 0.72);
+      c.lineTo(-r * 0.92, -r * 1.15);
+      c.lineTo(-r * 0.35, -r * 0.92);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      c.beginPath();
+      c.moveTo(r * 0.68, -r * 0.72);
+      c.lineTo(r * 0.92, -r * 1.15);
+      c.lineTo(r * 0.35, -r * 0.92);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      c.beginPath();
+      c.moveTo(-r * 0.52, -r * 0.38);
+      c.lineTo(-r * 0.12, -r * 0.14);
+      c.moveTo(r * 0.52, -r * 0.38);
+      c.lineTo(r * 0.12, -r * 0.14);
+      c.stroke();
+
+      c.fillStyle = '#1d4ed8';
+      c.beginPath();
+      c.arc(-r * 0.3, -r * 0.08, r * 0.12, 0, Math.PI * 2);
+      c.arc(r * 0.3, -r * 0.08, r * 0.12, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.arc(0, r * 0.46, r * 0.4, Math.PI * 1.15, Math.PI * 1.85);
+      c.stroke();
+
+      c.beginPath();
+      c.moveTo(-r * 0.32, r * 0.22);
+      c.lineTo(-r * 0.22, r * 0.44);
+      c.lineTo(-r * 0.12, r * 0.2);
+      c.moveTo(r * 0.12, r * 0.2);
+      c.lineTo(r * 0.22, r * 0.44);
+      c.lineTo(r * 0.32, r * 0.22);
+      c.stroke();
+      break;
+  }
+
+  c.restore();
+
+  if (enemy.stunTimer && enemy.stunTimer > 0) {
+    ctx.save();
+    ctx.fillStyle = '#d97706';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(enemy.x - 22, enemy.y - r - 27, 44, 13, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 9px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`STOP ${enemy.stunTimer.toFixed(1)}s`, enemy.x, enemy.y - r - 17);
+    ctx.restore();
+  }
+
+  const barW = Math.max(24, r * 1.7);
+  const barH = 5;
+  const bx = enemy.x - barW / 2;
+  const by = enemy.y - r - 11;
+  const hpRatio = Math.max(0, enemy.hp / enemy.maxHp);
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+  ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+  ctx.fillStyle = hpRatio > 0.5 ? '#22c55e' : hpRatio > 0.25 ? '#eab308' : '#ef4444';
+  ctx.fillRect(bx, by, barW * hpRatio, barH);
+}
+
+function drawMap(time) {
+  ctx.fillStyle = '#fdfbf7';
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+  ctx.lineWidth = 1;
+  const gridSize = 32;
+  for (let x = 0; x < canvasWidth; x += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvasHeight);
+    ctx.stroke();
+  }
+  for (let y = 0; y < canvasHeight; y += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvasWidth, y);
+    ctx.stroke();
+  }
+
+  const wps = gameState.waypoints;
+  if (wps.length < 2) return;
+
+  const s = gameState.worldScale || 1;
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = gameState.pathWidth + 6 * s;
+  ctx.beginPath();
+  ctx.moveTo(wps[0].x, wps[0].y);
+  for (let i = 1; i < wps.length; i++) {
+    ctx.lineTo(wps[i].x, wps[i].y);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = '#f1f5f9';
+  ctx.lineWidth = gameState.pathWidth;
+  ctx.beginPath();
+  ctx.moveTo(wps[0].x, wps[0].y);
+  for (let i = 1; i < wps.length; i++) {
+    ctx.lineTo(wps[i].x, wps[i].y);
+  }
+  ctx.stroke();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.lineWidth = Math.max(1.2, 2 * s);
+  ctx.setLineDash([8 * s, 10 * s]);
+  ctx.lineDashOffset = -time * 24 * s;
+  ctx.beginPath();
+  ctx.moveTo(wps[0].x, wps[0].y);
+  for (let i = 1; i < wps.length; i++) {
+    ctx.lineTo(wps[i].x, wps[i].y);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  const start = wps[0];
+  ctx.save();
+  ctx.translate(start.x, start.y - 20 * s);
+  ctx.rotate(-time * 3);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 3.5 * s;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let a = 0; a < Math.PI * 5; a += 0.2) {
+    const sr = (a / (Math.PI * 5)) * 18 * s;
+    const sx = Math.cos(a) * sr;
+    const sy = Math.sin(a) * sr;
+    if (a === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  const end = wps[wps.length - 1];
+  const triSize = 24 * s;
+  ctx.save();
+  ctx.translate(end.x, end.y + 16 * s);
+  ctx.fillStyle = '#3b82f6';
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 3.5 * s;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -triSize * 0.75);
+  ctx.lineTo(triSize * 0.85, triSize * 0.65);
+  ctx.lineTo(-triSize * 0.85, triSize * 0.65);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  const hpText = `${Math.max(0, Math.ceil(gameState.baseHp))}/${gameState.baseMaxHp}`;
+  ctx.save();
+  ctx.font = `800 ${Math.max(12, Math.round(18 * s))}px "M PLUS Rounded 1c", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineWidth = Math.max(2.5, 4 * s);
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeText(hpText, end.x, end.y + 52 * s);
+  ctx.fillStyle = gameState.baseHp > gameState.baseMaxHp * 0.35 ? '#0284c7' : '#ef4444';
+  ctx.fillText(hpText, end.x, end.y + 52 * s);
+  ctx.restore();
+}
+
+const BASE_PLACED_UNITS = 15;
+const ABSOLUTE_MAX_PLACED_UNITS = 30;
+
+function getNextCapacityUpgradeCost() {
+  const purchasedCount = Math.max(0, gameState.maxPlacedUnits - BASE_PLACED_UNITS);
+  return (purchasedCount + 1) * 1000;
+}
+
+function getFarmCount() {
+  return gameState.placedUnits.filter(u => u.typeId === 'farm').length;
+}
+
+function getFarmUnitIncome(level = 1, farmCount = null) {
+  const base = UNIT_TYPES.farm;
+  const clampedLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, level));
+  const t = (clampedLv - 1) / (MAX_UNIT_LEVEL - 1);
+  const perUnitBase = Math.round(base.lv1Damage + (base.maxDamage - base.lv1Damage) * t);
+  const count = Math.max(1, farmCount !== null ? farmCount : getFarmCount());
+  const stackBonusPerUnit = Math.round((count - 1) * (200 + t * 100));
+  return perUnitBase + stackBonusPerUnit;
+}
+
+function getTotalFarmWaveIncome() {
+  const farms = gameState.placedUnits.filter(u => u.typeId === 'farm');
+  if (farms.length === 0) return 0;
+  let total = 0;
+  for (const f of farms) {
+    total += getFarmUnitIncome(f.level, farms.length);
+  }
+  return total;
+}
+
+function distanceToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  const projX = x1 + t * dx;
+  const projY = y1 + t * dy;
+  return Math.hypot(px - projX, py - projY);
+}
+
+function isOnEnemyPath(x, y) {
+  const wps = gameState.waypoints;
+  if (!wps || wps.length < 2) return false;
+  const s = gameState.worldScale || 1;
+  const pathThreshold = gameState.pathWidth * 0.5 + 4 * s;
+  for (let i = 0; i < wps.length - 1; i++) {
+    const dist = distanceToSegment(x, y, wps[i].x, wps[i].y, wps[i + 1].x, wps[i + 1].y);
+    if (dist < pathThreshold) return true;
+  }
+  return false;
+}
+
+function canPlaceUnitAt(x, y) {
+  if (gameState.placedUnits.length >= gameState.maxPlacedUnits) return false;
+  const s = gameState.worldScale || 1;
+  if (y < 88 * s || y > canvasHeight - 88 * s) return false;
+  if (x < 20 * s || x > canvasWidth - 20 * s) return false;
+  if (isOnEnemyPath(x, y)) return false;
+
+  for (const u of gameState.placedUnits) {
+    if (Math.hypot(x - u.x, y - u.y) < 28 * s) return false;
+  }
+
+  return true;
+}
+
+function getUnitComputedStats(typeId, level = 1) {
+  const base = UNIT_TYPES[typeId];
+  const clampedLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, level));
+  const t = (clampedLv - 1) / (MAX_UNIT_LEVEL - 1);
+
+  const damage = Math.round(base.lv1Damage + (base.maxDamage - base.lv1Damage) * t);
+  const range = Number((base.lv1Range + (base.maxRange - base.lv1Range) * t).toFixed(1));
+  const speed = Number((base.lv1Speed + (base.maxSpeed - base.lv1Speed) * t).toFixed(2));
+  const scale = Number.isFinite(gameState.rangeUnitScale) && gameState.rangeUnitScale > 0 ? gameState.rangeUnitScale : 14;
+
+  return {
+    level: clampedLv,
+    isMax: clampedLv >= MAX_UNIT_LEVEL,
+    damage: damage,
+    range: range,
+    rangePx: range * scale,
+    speed: speed,
+    aoe: base.aoe,
+    pierceHat: !!base.pierceHat,
+    isBuilder: !!base.isBuilder,
+    isBomb: !!base.isBomb,
+    isFarm: !!base.isFarm
+  };
+}
+
+function findRandomPathPointInRange(cx, cy, maxRangePx) {
+  const wps = gameState.waypoints;
+  if (!wps || wps.length < 2) return null;
+  const candidates = [];
+  for (let i = 0; i < wps.length - 1; i++) {
+    const p1 = wps[i];
+    const p2 = wps[i + 1];
+    const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const steps = Math.max(4, Math.floor(segLen / 16));
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const px = p1.x + (p2.x - p1.x) * t;
+      const py = p1.y + (p2.y - p1.y) * t;
+      if (Math.hypot(px - cx, py - cy) <= maxRangePx) {
+        const tooCloseToTrap = gameState.traps.some(tr => Math.hypot(tr.x - px, tr.y - py) < 22);
+        if (!tooCloseToTrap) {
+          candidates.push({ x: px, y: py });
+        }
+      }
+    }
+  }
+  if (candidates.length === 0) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function updateBombActionButton() {
+  const wrap = document.getElementById('bomb-action-wrap');
+  const badge = document.getElementById('bomb-count-badge');
+  if (!wrap) return;
+  const bombs = gameState.placedUnits.filter(u => u.typeId === 'bomb');
+  if (bombs.length > 0 && !gameState.isGameOver) {
+    wrap.classList.remove('hidden');
+    if (badge) badge.textContent = bombs.length;
+  } else {
+    wrap.classList.add('hidden');
+  }
+}
+
+function detonateBombUnits() {
+  const bombs = gameState.placedUnits.filter(u => u.typeId === 'bomb');
+  if (bombs.length === 0) return;
+
+  if (typeof sendCoopMessage === 'function') {
+    sendCoopMessage({ type: 'detonateBomb' });
+  }
+
+  soundEngine.play('explosion');
+  let totalExplosionDamage = 0;
+  for (const bomb of bombs) {
+    const stats = getUnitComputedStats('bomb', bomb.level);
+    totalExplosionDamage += stats.damage;
+    addEffect('aoe', bomb.x, bomb.y, '#ef4444', Math.max(canvasWidth, canvasHeight) * 0.7);
+    addFloatingText(bomb.x, bomb.y - 20, `💥 ${stats.damage.toLocaleString()}!`, '#ef4444');
+  }
+
+  const enemiesSnapshot = [...gameState.enemies];
+  for (const enemy of enemiesSnapshot) {
+    if (enemy.hp > 0) {
+      damageEnemy(enemy, totalExplosionDamage, null);
+    }
+  }
+
+  const removedIds = new Set(bombs.map(b => b.id));
+  gameState.placedUnits = gameState.placedUnits.filter(u => !removedIds.has(u.id));
+  if (gameState.inspectedUnitId && removedIds.has(gameState.inspectedUnitId)) {
+    closeInspector();
+  }
+  updateBombActionButton();
+  updateTopUI();
+  showToast(`💣 爆弾卵が爆発！マップ全体に ${totalExplosionDamage.toLocaleString()} ダメージ！`);
+}
+
+function buildWaveQueue(wave) {
+  const queue = [];
+  const pushEnemies = (typeId, count) => {
+    for (let i = 0; i < count; i++) queue.push(typeId);
+  };
+
+  const baseCount = Math.min(35, 6 + Math.floor(wave * 1.4));
+  pushEnemies('magao', Math.max(2, Math.floor(baseCount * 0.45)));
+  pushEnemies('smile', Math.max(1, Math.floor(baseCount * 0.35)));
+
+  if (wave >= 2) pushEnemies('nikoniko', Math.min(20, Math.floor(wave * 0.9)));
+  if (wave >= 4) pushEnemies('sad', Math.min(18, Math.floor((wave - 2) * 0.8)));
+  if (wave >= 7) pushEnemies('iyami', Math.min(15, Math.floor((wave - 5) * 0.7)));
+
+  if (wave >= 11) {
+    pushEnemies('purple', Math.min(14, Math.floor((wave - 9) * 0.6)));
+  }
+
+  if (wave % 10 === 0) {
+    pushEnemies('cyan', Math.min(10, 2 + Math.floor(wave / 10)));
+  }
+
+  if (wave >= 50) {
+    const over50 = wave - 50;
+    pushEnemies('demon', Math.min(24, 3 + Math.floor(over50 * 0.45)));
+    pushEnemies('pink', Math.min(20, 2 + Math.floor(over50 * 0.35)));
+  } else {
+    if (wave >= 20 && wave % 10 === 0) {
+      pushEnemies('demon', Math.min(8, 1 + Math.floor((wave - 10) / 10)));
+    }
+    if (wave >= 30 && wave % 10 === 0) {
+      pushEnemies('pink', Math.min(6, 1 + Math.floor((wave - 20) / 10)));
+    }
+  }
+
+  if (wave >= 50 && wave % 10 === 0) {
+    pushEnemies('upside', Math.min(5, 1 + Math.floor((wave - 40) / 10)));
+  }
+
+  if (wave >= 75 && (wave - 75) % 10 === 0) {
+    pushEnemies('orange', Math.min(6, 1 + Math.floor((wave - 75) / 10)));
+  }
+
+  if (wave >= 100 && wave % 10 === 0) {
+    pushEnemies('megaRedSmile', Math.min(4, 1 + Math.floor((wave - 100) / 20)));
+  }
+
+  if (wave >= 110 && wave % 10 === 0) {
+    pushEnemies('megaBlueDemon', Math.min(3, 1 + Math.floor((wave - 110) / 30)));
+  }
+
+  const orderMap = {
+    magao: 1, smile: 2, nikoniko: 3, sad: 4, iyami: 5,
+    cyan: 6, purple: 7, demon: 8, pink: 9, upside: 10, orange: 11, megaRedSmile: 12, megaBlueDemon: 13
+  };
+  queue.sort((a, b) => orderMap[a] - orderMap[b]);
+  return queue;
+}
+
+function startWave(waveNum) {
+  gameState.wave = waveNum;
+  if (waveNum > gameState.bestWave) {
+    gameState.bestWave = waveNum;
+  }
+  gameState.waveQueue = buildWaveQueue(waveNum);
+  gameState.waveTotalEnemies = gameState.waveQueue.length;
+  gameState.waveSpawnedCount = 0;
+  gameState.waveDefeatedOrPassed = 0;
+  gameState.waveProgress = 0;
+  gameState.spawnTimer = 0.4;
+  gameState.isWaveActive = true;
+  updateTopUI();
+}
+
+let enemyIdCounter = 1;
+function spawnEnemy(typeId) {
+  const def = ENEMY_TYPES[typeId];
+  const start = gameState.waypoints[0];
+  gameState.enemies.push({
+    id: enemyIdCounter++,
+    typeId: typeId,
+    x: start.x,
+    y: start.y,
+    hp: def.hp,
+    maxHp: def.hp,
+    wpIndex: 0,
+    segProgress: 0,
+    distanceTraveled: 0,
+    empTimer: def.empInterval || 0,
+    stunTimer: 0,
+    triggeredTrapIds: new Set()
+  });
+}
+
+let lastTimestamp = 0;
+let elapsedTime = 0;
+let pointerPos = { x: -100, y: -100 };
+
+function gameLoop(timestamp) {
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const rawDt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+  lastTimestamp = timestamp;
+
+  const dt = gameState.isGameOver ? 0 : rawDt * gameState.gameSpeed;
+  elapsedTime += dt;
+
+  updateGame(dt);
+  renderGame(elapsedTime);
+
+  requestAnimationFrame(gameLoop);
+}
+
+function updateGame(dt) {
+  if (dt <= 0) return;
+
+  if (gameState.luckBoostEndTime > 0) {
+    const shopModal = document.getElementById('modal-shop');
+    if (shopModal && !shopModal.classList.contains('hidden')) {
+      updateShopUI();
+    } else {
+      const badge = document.getElementById('shop-luck-badge');
+      if (badge) {
+        if (isDoubleLuckActive()) {
+          badge.textContent = `🍀2倍 ${formatRemainingLuckTime()}`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+          gameState.luckBoostEndTime = 0;
+          populateGachaRates();
+        }
+      }
+    }
+  }
+
+  if (gameState.isWaveActive) {
+    if (gameState.waveQueue.length > 0) {
+      gameState.spawnTimer -= dt;
+      if (gameState.spawnTimer <= 0) {
+        const nextType = gameState.waveQueue.shift();
+        spawnEnemy(nextType);
+        gameState.waveSpawnedCount++;
+        gameState.spawnTimer = Math.max(0.28, 0.72 - gameState.wave * 0.008);
+      }
+    } else if (gameState.enemies.length === 0) {
+      gameState.isWaveActive = false;
+      gameState.waveProgress = 100;
+      updateTopUI();
+
+      const clearBonus = 20 + gameState.wave * 5;
+      const farmIncome = getTotalFarmWaveIncome();
+      const totalEarned = clearBonus + farmIncome;
+      if (!gameState.infiniteMoney) {
+        gameState.money += totalEarned;
+      }
+      const end = gameState.waypoints[gameState.waypoints.length - 1];
+      if (gameState.infiniteMoney) {
+        addFloatingText(end.x, end.y - 30, 'WAVE CLEAR! +∞円', '#0ea5e9');
+      } else if (farmIncome > 0) {
+        addFloatingText(end.x, end.y - 30, `WAVE CLEAR! +${clearBonus}円 (🥚+${farmIncome.toLocaleString()}円)`, '#0d9488');
+      } else {
+        addFloatingText(end.x, end.y - 30, `WAVE CLEAR! +${clearBonus}円`, '#0ea5e9');
+      }
+      updateTopUI();
+
+      gameState.waveIntervalTimer = 1.2;
+    }
+  } else {
+    gameState.waveIntervalTimer -= dt;
+    if (gameState.waveIntervalTimer <= 0) {
+      startWave(gameState.wave + 1);
+    }
+  }
+
+  const wps = gameState.waypoints;
+  for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+    const enemy = gameState.enemies[i];
+    const def = ENEMY_TYPES[enemy.typeId];
+
+    if (enemy.stunTimer && enemy.stunTimer > 0) {
+      enemy.stunTimer = Math.max(0, enemy.stunTimer - dt);
+      continue;
+    }
+
+    for (let tIdx = gameState.traps.length - 1; tIdx >= 0; tIdx--) {
+      const trap = gameState.traps[tIdx];
+      if (enemy.triggeredTrapIds && enemy.triggeredTrapIds.has(trap.id)) continue;
+      if (Math.hypot(enemy.x - trap.x, enemy.y - trap.y) <= def.radius + 14) {
+        enemy.stunTimer = trap.stunDuration;
+        if (enemy.triggeredTrapIds) enemy.triggeredTrapIds.add(trap.id);
+        addEffect('hit', trap.x, trap.y, '#f59e0b', 26);
+        addFloatingText(enemy.x, enemy.y - 16, `🚧 ${trap.stunDuration}秒停止!`, '#d97706');
+        gameState.traps.splice(tIdx, 1);
+        break;
+      }
+    }
+
+    if (enemy.stunTimer && enemy.stunTimer > 0) {
+      continue;
+    }
+
+    if (def.empInterval) {
+      enemy.empTimer -= dt;
+      if (enemy.empTimer <= 0) {
+        enemy.empTimer = def.empInterval;
+        soundEngine.play('emp');
+        addEffect('aoe', enemy.x, enemy.y, '#2563eb', Math.max(canvasWidth, canvasHeight) * 0.55);
+        addFloatingText(enemy.x, enemy.y - def.radius - 14, '⚡全体2秒ダウン！', '#1d4ed8');
+        for (const u of gameState.placedUnits) {
+          u.downTimer = Math.max(u.downTimer || 0, def.empDownDuration || 2);
+          addFloatingText(u.x, u.y - 18, '💤ダウン', '#2563eb');
+        }
+      }
+    }
+
+    if (enemy.wpIndex < wps.length - 1) {
+      const p1 = wps[enemy.wpIndex];
+      const p2 = wps[enemy.wpIndex + 1];
+      const segDx = p2.x - p1.x;
+      const segDy = p2.y - p1.y;
+      const segLen = Math.hypot(segDx, segDy) || 1;
+
+      const speedScale = gameState.worldScale / 0.9;
+      const moveDist = def.speed * speedScale * dt;
+      enemy.distanceTraveled += moveDist;
+      enemy.segProgress += moveDist / segLen;
+
+      if (enemy.segProgress >= 1) {
+        enemy.wpIndex++;
+        enemy.segProgress = 0;
+        if (enemy.wpIndex >= wps.length - 1) {
+          gameState.baseHp = Math.max(0, gameState.baseHp - def.baseDamage);
+          soundEngine.play('baseHit');
+          addEffect('hit', wps[wps.length - 1].x, wps[wps.length - 1].y + 12, '#ef4444', 36);
+          addFloatingText(wps[wps.length - 1].x, wps[wps.length - 1].y - 10, `-${def.baseDamage}`, '#ef4444');
+          gameState.enemies.splice(i, 1);
+          gameState.waveDefeatedOrPassed++;
+          updateWaveProgress();
+
+          if (gameState.baseHp <= 0) {
+            triggerGameOver();
+            return;
+          }
+          continue;
+        }
+      }
+
+      const curP1 = wps[enemy.wpIndex];
+      const curP2 = wps[enemy.wpIndex + 1];
+      enemy.x = curP1.x + (curP2.x - curP1.x) * enemy.segProgress;
+      enemy.y = curP1.y + (curP2.y - curP1.y) * enemy.segProgress;
+    }
+  }
+
+  for (const unit of gameState.placedUnits) {
+    const stats = getUnitComputedStats(unit.typeId, unit.level);
+    if (stats.isBomb || stats.isFarm) {
+      if (unit.attackAnim > 0) unit.attackAnim -= dt;
+      continue;
+    }
+    if (unit.downTimer && unit.downTimer > 0) {
+      unit.downTimer = Math.max(0, unit.downTimer - dt);
+      if (unit.attackAnim > 0) unit.attackAnim -= dt;
+      continue;
+    }
+
+    unit.cooldown -= dt;
+
+    if (stats.isBuilder) {
+      if (unit.cooldown <= 0) {
+        const pt = findRandomPathPointInRange(unit.x, unit.y, stats.rangePx);
+        if (pt) {
+          gameState.traps.push({
+            id: enemyIdCounter++,
+            x: pt.x,
+            y: pt.y,
+            stunDuration: UNIT_TYPES.builder.trapDuration || 3,
+            life: 45
+          });
+          addEffect('hit', pt.x, pt.y, '#f59e0b', 22);
+          addFloatingText(pt.x, pt.y - 10, '🚧 トラップ設置', '#d97706');
+          unit.cooldown = stats.speed;
+          unit.attackAnim = 0.18;
+        } else {
+          unit.cooldown = 0.5;
+        }
+      }
+      if (unit.attackAnim > 0) unit.attackAnim -= dt;
+      continue;
+    }
+
+    if (unit.cooldown <= 0) {
+      const targets = [];
+      for (const enemy of gameState.enemies) {
+        const dist = Math.hypot(enemy.x - unit.x, enemy.y - unit.y);
+        if (dist <= stats.rangePx + ENEMY_TYPES[enemy.typeId].radius) {
+          targets.push(enemy);
+        }
+      }
+
+      if (targets.length > 0) {
+        targets.sort((a, b) => b.distanceTraveled - a.distanceTraveled);
+        const mainTarget = targets[0];
+
+        if (stats.pierceHat) {
+          const angle = Math.atan2(mainTarget.y - unit.y, mainTarget.x - unit.x);
+          const hatSpeed = 350;
+          const maxTravel = Math.max(stats.rangePx * 1.35, 180);
+          gameState.projectiles.push({
+            kind: 'hat',
+            x: unit.x,
+            y: unit.y,
+            vx: Math.cos(angle) * hatSpeed,
+            vy: Math.sin(angle) * hatSpeed,
+            traveled: 0,
+            maxTravel: maxTravel,
+            rotation: 0,
+            hitIds: new Set(),
+            damage: stats.damage,
+            color: UNIT_TYPES[unit.typeId].rarityColor,
+            ownerUnit: unit
+          });
+        } else if (stats.aoe) {
+          addEffect('aoe', unit.x, unit.y, UNIT_TYPES[unit.typeId].rarityColor, stats.rangePx);
+          for (const t of targets) {
+            damageEnemy(t, stats.damage, unit);
+          }
+        } else {
+          gameState.projectiles.push({
+            x: unit.x,
+            y: unit.y,
+            target: mainTarget,
+            damage: stats.damage,
+            color: UNIT_TYPES[unit.typeId].rarityColor,
+            speed: 480,
+            ownerUnit: unit
+          });
+        }
+
+        unit.cooldown = stats.speed;
+        unit.attackAnim = 0.15;
+      } else {
+        unit.cooldown = 0;
+      }
+    }
+
+    if (unit.attackAnim > 0) unit.attackAnim -= dt;
+  }
+
+  for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
+    const p = gameState.projectiles[i];
+
+    if (p.kind === 'hat') {
+      const stepX = p.vx * dt;
+      const stepY = p.vy * dt;
+      p.x += stepX;
+      p.y += stepY;
+      p.traveled += Math.hypot(stepX, stepY);
+      p.rotation += 14 * dt;
+
+      for (const enemy of gameState.enemies) {
+        if (enemy.hp <= 0 || p.hitIds.has(enemy.id)) continue;
+        const enemyR = ENEMY_TYPES[enemy.typeId].radius;
+        if (Math.hypot(enemy.x - p.x, enemy.y - p.y) <= enemyR + 15) {
+          p.hitIds.add(enemy.id);
+          damageEnemy(enemy, p.damage, p.ownerUnit);
+          addEffect('hit', enemy.x, enemy.y, p.color, 15);
+        }
+      }
+
+      if (p.traveled >= p.maxTravel || p.x < -30 || p.x > canvasWidth + 30 || p.y < -30 || p.y > canvasHeight + 30) {
+        gameState.projectiles.splice(i, 1);
+      }
+      continue;
+    }
+
+    if (!p.target || p.target.hp <= 0) {
+      gameState.projectiles.splice(i, 1);
+      continue;
+    }
+    const dx = p.target.x - p.x;
+    const dy = p.target.y - p.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 14) {
+      damageEnemy(p.target, p.damage, p.ownerUnit);
+      addEffect('hit', p.target.x, p.target.y, p.color, 16);
+      gameState.projectiles.splice(i, 1);
+    } else {
+      p.x += (dx / dist) * p.speed * dt;
+      p.y += (dy / dist) * p.speed * dt;
+    }
+  }
+
+  for (let i = gameState.effects.length - 1; i >= 0; i--) {
+    const ef = gameState.effects[i];
+    ef.life -= dt;
+    if (ef.life <= 0) gameState.effects.splice(i, 1);
+  }
+
+  for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = gameState.floatingTexts[i];
+    ft.y -= 28 * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
+  }
+
+  for (let i = gameState.traps.length - 1; i >= 0; i--) {
+    const trap = gameState.traps[i];
+    trap.life -= dt;
+    if (trap.life <= 0) gameState.traps.splice(i, 1);
+  }
+}
+
+function damageEnemy(enemy, dmg, ownerUnit) {
+  if (enemy.hp <= 0) return;
+  enemy.hp -= dmg;
+  if (ownerUnit) {
+    ownerUnit.totalDamage += dmg;
+  }
+
+  if (enemy.hp <= 0) {
+    const idx = gameState.enemies.indexOf(enemy);
+    if (idx !== -1) {
+      gameState.enemies.splice(idx, 1);
+    }
+    const def = ENEMY_TYPES[enemy.typeId];
+    if (!gameState.infiniteMoney) {
+      gameState.money += def.reward;
+    }
+    gameState.waveDefeatedOrPassed++;
+    soundEngine.play('kill');
+    if (ownerUnit) {
+      ownerUnit.kills++;
+    }
+    addEffect('hit', enemy.x, enemy.y, def.color, def.radius * 1.4);
+    addFloatingText(enemy.x, enemy.y - 10, gameState.infiniteMoney ? '+∞円' : `+${def.reward}円`, '#d97706');
+    updateWaveProgress();
+    updateTopUI();
+
+    if (gameState.inspectedUnitId && ownerUnit && gameState.inspectedUnitId === ownerUnit.id) {
+      refreshInspector();
+    }
+  }
+}
+
+function updateWaveProgress() {
+  if (gameState.waveTotalEnemies > 0) {
+    const pct = Math.min(100, Math.round((gameState.waveDefeatedOrPassed / gameState.waveTotalEnemies) * 100));
+    gameState.waveProgress = pct;
+    updateTopUI();
+  }
+}
+
+function addEffect(type, x, y, color, maxRadius) {
+  gameState.effects.push({
+    type,
+    x,
+    y,
+    color,
+    maxRadius,
+    life: type === 'aoe' ? 0.25 : 0.2,
+    maxLife: type === 'aoe' ? 0.25 : 0.2
+  });
+}
+
+function addFloatingText(x, y, text, color) {
+  if (gameState.floatingTexts.length > 25) gameState.floatingTexts.shift();
+  gameState.floatingTexts.push({
+    x,
+    y,
+    text,
+    color,
+    life: 0.75
+  });
+}
+
+function renderGame(time) {
+  drawMap(time);
+
+  if (gameState.selectedSlotIndex !== null && pointerPos.x > 0) {
+    const typeId = gameState.equippedSlots[gameState.selectedSlotIndex];
+    if (typeId) {
+      const owned = gameState.ownedUnits[typeId] || { count: 1, startLevel: 1 };
+      const stats = getUnitComputedStats(typeId, owned.startLevel || 1);
+      const valid = canPlaceUnitAt(pointerPos.x, pointerPos.y);
+
+      ctx.save();
+      ctx.beginPath();
+      if (stats.isBomb) {
+        ctx.rect(12, 84, canvasWidth - 24, canvasHeight - 168);
+      } else {
+        ctx.arc(pointerPos.x, pointerPos.y, stats.rangePx, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = valid ? 'rgba(14, 165, 233, 0.16)' : 'rgba(239, 68, 68, 0.16)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = valid ? '#0ea5e9' : '#ef4444';
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.globalAlpha = 0.75;
+      drawUnitCharacter(ctx, typeId, pointerPos.x, pointerPos.y, 18 * gameState.mobileScale, time);
+      ctx.restore();
+    }
+  }
+
+  if (gameState.inspectedUnitId) {
+    const u = gameState.placedUnits.find(item => item.id === gameState.inspectedUnitId);
+    if (u) {
+      const stats = getUnitComputedStats(u.typeId, u.level);
+      ctx.save();
+      ctx.beginPath();
+      if (stats.isBomb) {
+        ctx.rect(12, 84, canvasWidth - 24, canvasHeight - 168);
+      } else {
+        ctx.arc(u.x, u.y, stats.rangePx, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  for (const trap of gameState.traps) {
+    ctx.save();
+    ctx.translate(trap.x, trap.y);
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-13, -7, 26, 14, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(-7, -7);
+    ctx.lineTo(-1, -7);
+    ctx.lineTo(-5, 7);
+    ctx.lineTo(-11, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(4, -7);
+    ctx.lineTo(10, -7);
+    ctx.lineTo(6, 7);
+    ctx.lineTo(0, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const unit of gameState.placedUnits) {
+    const uScale = gameState.mobileScale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(unit.x, unit.y + 16 * uScale, 15 * uScale, 6 * uScale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.15)';
+    ctx.fill();
+    ctx.restore();
+
+    const isDown = unit.downTimer && unit.downTimer > 0;
+    const pulse = !isDown && unit.attackAnim > 0 ? 1.15 : 1.0;
+
+    ctx.save();
+    if (isDown) ctx.globalAlpha = 0.6;
+    drawUnitCharacter(ctx, unit.typeId, unit.x, unit.y, 18 * uScale * pulse, isDown ? 0 : time + unit.id);
+    ctx.restore();
+
+    if (isDown) {
+      ctx.save();
+      ctx.fillStyle = '#1d4ed8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(unit.x - 21, unit.y - 31, 42, 13, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 9px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`💤${unit.downTimer.toFixed(1)}s`, unit.x, unit.y - 21);
+      ctx.restore();
+    }
+
+    if (unit.level > 1) {
+      const isMax = unit.level >= MAX_UNIT_LEVEL;
+      ctx.save();
+      ctx.fillStyle = isMax ? '#f59e0b' : '#4f46e5';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      const badgeText = isMax ? 'MAX' : `L${unit.level}`;
+      const badgeW = isMax ? 28 : 22;
+      ctx.beginPath();
+      ctx.roundRect(unit.x + 6, unit.y - 23, badgeW, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isMax ? '#1e293b' : '#ffffff';
+      ctx.font = '800 9px "M PLUS Rounded 1c", sans-serif';
+      ctx.fillText(badgeText, unit.x + 9, unit.y - 13);
+      ctx.restore();
+    }
+  }
+
+  const sortedEnemies = [...gameState.enemies].sort((a, b) => a.y - b.y);
+  for (const enemy of sortedEnemies) {
+    drawEnemyCharacter(ctx, enemy, time);
+  }
+
+  for (const p of gameState.projectiles) {
+    if (p.kind === 'hat') {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 14, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(-8, -6, 16, 11);
+      ctx.strokeRect(-8, -6, 16, 11);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(-8, 1, 16, 3);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  for (const ef of gameState.effects) {
+    const progress = 1 - ef.life / ef.maxLife;
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    if (ef.type === 'aoe') {
+      ctx.beginPath();
+      ctx.arc(ef.x, ef.y, ef.maxRadius * (0.3 + progress * 0.7), 0, Math.PI * 2);
+      ctx.fillStyle = ef.color;
+      ctx.globalAlpha = (1 - progress) * 0.3;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = ef.color;
+      ctx.globalAlpha = 1 - progress;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(ef.x, ef.y, ef.maxRadius * progress, 0, Math.PI * 2);
+      ctx.strokeStyle = ef.color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  for (const ft of gameState.floatingTexts) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, ft.life * 1.5);
+    ctx.font = '800 13px "M PLUS Rounded 1c", sans-serif';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeText(ft.text, ft.x - 18, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x - 18, ft.y);
+    ctx.restore();
+  }
+}
+
+let toastTimeout = null;
+function showToast(msg) {
+  const el = document.getElementById('toast-msg');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    el.style.opacity = '0';
+  }, 1800);
+}
+
+function updateTopUI() {
+  document.getElementById('ui-wave-percent').textContent = `${gameState.waveProgress}%`;
+  document.getElementById('ui-wave-num').textContent = gameState.wave;
+  document.getElementById('ui-wave-bar').style.width = `${gameState.waveProgress}%`;
+
+  const moneyDisplay = gameState.infiniteMoney ? '∞' : gameState.money.toLocaleString();
+  document.getElementById('ui-money').textContent = moneyDisplay;
+  document.getElementById('gacha-money').textContent = moneyDisplay;
+  document.getElementById('ui-best-wave').textContent = gameState.bestWave;
+  document.getElementById('ui-unit-count').textContent = `${gameState.placedUnits.length}/${gameState.maxPlacedUnits}`;
+  updateBombActionButton();
+
+  const skipControls = document.getElementById('wave-skip-controls');
+  if (skipControls) {
+    if (gameState.waveSkipUnlocked) skipControls.classList.remove('hidden');
+    else skipControls.classList.add('hidden');
+  }
+
+  const shopModal = document.getElementById('modal-shop');
+  if (shopModal && !shopModal.classList.contains('hidden')) {
+    updateShopUI();
+  } else {
+    const badge = document.getElementById('shop-luck-badge');
+    if (badge) {
+      if (isDoubleLuckActive()) {
+        badge.textContent = `🍀2倍 ${formatRemainingLuckTime()}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+  }
+
+  renderEquipSlots();
+}
+
+function renderEquipSlots() {
+  const container = document.getElementById('equip-slots');
+  container.innerHTML = '';
+
+  for (let i = 0; i < 5; i++) {
+    const typeId = gameState.equippedSlots[i];
+    const slotBtn = document.createElement('button');
+    const isSelected = gameState.selectedSlotIndex === i;
+
+    slotBtn.className = `sketch-btn relative h-16 sm:h-20 flex flex-col items-center justify-center p-1 transition-all ${
+      isSelected ? 'slot-active bg-amber-100' : 'bg-white hover:bg-slate-50'
+    }`;
+
+    if (typeId) {
+      const def = UNIT_TYPES[typeId];
+      const owned = gameState.ownedUnits[typeId] || { count: 1, startLevel: 1 };
+      const miniCanvas = document.createElement('canvas');
+      miniCanvas.width = 34;
+      miniCanvas.height = 34;
+      drawUnitCharacter(miniCanvas.getContext('2d'), typeId, 17, 18, 12, 0);
+
+      slotBtn.innerHTML = `
+        <div class="flex flex-col items-center justify-center w-full h-full">
+          <span class="text-[9px] font-extrabold leading-none text-slate-600">💰${def.cost}</span>
+          <span class="text-[9px] font-extrabold leading-tight text-slate-800 truncate max-w-full px-0.5">${def.name.replace('卵', '')}</span>
+        </div>
+      `;
+      slotBtn.querySelector('div').appendChild(miniCanvas);
+
+      slotBtn.onclick = () => {
+        closeInspector();
+        if (gameState.selectedSlotIndex === i) {
+          gameState.selectedSlotIndex = null;
+          document.getElementById('placement-banner').classList.add('hidden');
+        } else {
+          if (!gameState.infiniteMoney && gameState.money < def.cost) {
+            showToast(`お金が足りません！（必要: ${def.cost}円）`);
+          }
+          gameState.selectedSlotIndex = i;
+          document.getElementById('placement-text').textContent = `【${def.name} (${def.cost}円)】をマップに配置！`;
+          document.getElementById('placement-banner').classList.remove('hidden');
+        }
+        renderEquipSlots();
+      };
+    } else {
+      slotBtn.innerHTML = `
+        <span class="text-slate-300 text-lg font-extrabold">+</span>
+        <span class="text-[9px] font-bold text-slate-400">空き枠</span>
+      `;
+      slotBtn.onclick = () => {
+        openInventoryModal();
+      };
+    }
+
+    container.appendChild(slotBtn);
+  }
+}
+
+let placedUnitIdCounter = 1;
+let lastTouchHandledTime = 0;
+
+function handleCanvasClick(clientX, clientY) {
+  if (gameState.isGameOver) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  pointerPos.x = x;
+  pointerPos.y = y;
+
+  if (gameState.selectedSlotIndex !== null) {
+    const typeId = gameState.equippedSlots[gameState.selectedSlotIndex];
+    if (!typeId) return;
+    const def = UNIT_TYPES[typeId];
+
+    if (gameState.placedUnits.length >= gameState.maxPlacedUnits) {
+      showToast(`配置できるのは最大${gameState.maxPlacedUnits}体までです！`);
+      return;
+    }
+    if (!gameState.infiniteMoney && gameState.money < def.cost) {
+      showToast(`お金が足りません！（${def.cost}円必要）`);
+      return;
+    }
+    if (!canPlaceUnitAt(x, y)) {
+      showToast(isOnEnemyPath(x, y) ? '敵の道の上には置けません！' : '他のキャラと重なっているか画面端すぎます！');
+      return;
+    }
+
+    const owned = gameState.ownedUnits[typeId] || { count: 1, startLevel: 1 };
+    if (!gameState.infiniteMoney) {
+      gameState.money -= def.cost;
+    }
+    const newUnit = {
+      id: placedUnitIdCounter++,
+      uid: `${coopState.myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ownerPeer: 'self',
+      typeId: typeId,
+      x: x,
+      y: y,
+      level: owned.startLevel || 1,
+      cooldown: 0,
+      attackAnim: 0,
+      downTimer: 0,
+      kills: 0,
+      totalDamage: 0
+    };
+    gameState.placedUnits.push(newUnit);
+
+    if (typeof sendCoopMessage === 'function') {
+      const worldPos = screenToWorldPos(x, y);
+      sendCoopMessage({
+        type: 'placeUnit',
+        uid: newUnit.uid,
+        typeId: newUnit.typeId,
+        wx: worldPos.wx,
+        wy: worldPos.wy,
+        level: newUnit.level
+      });
+    }
+
+    soundEngine.play('place');
+    addEffect('hit', x, y, def.rarityColor, 26);
+    updateTopUI();
+    return;
+  }
+
+  let clickedUnit = null;
+  const tapRadius = Math.max(26, 30 * gameState.mobileScale);
+  for (let i = gameState.placedUnits.length - 1; i >= 0; i--) {
+    const u = gameState.placedUnits[i];
+    if (Math.hypot(x - u.x, y - u.y) <= tapRadius) {
+      clickedUnit = u;
+      break;
+    }
+  }
+
+  if (clickedUnit) {
+    gameState.inspectedUnitId = clickedUnit.id;
+    openInspector();
+  } else {
+    closeInspector();
+  }
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  pointerPos.x = e.clientX - rect.left;
+  pointerPos.y = e.clientY - rect.top;
+});
+
+canvas.addEventListener('touchstart', (e) => {
+  if (!e.touches || e.touches.length === 0) return;
+  const t = e.touches[0];
+  const rect = canvas.getBoundingClientRect();
+  pointerPos.x = t.clientX - rect.left;
+  pointerPos.y = t.clientY - rect.top;
+}, { passive: true });
+
+canvas.addEventListener('touchend', (e) => {
+  if (!e.changedTouches || e.changedTouches.length === 0) return;
+  const t = e.changedTouches[0];
+  lastTouchHandledTime = Date.now();
+  e.preventDefault();
+  handleCanvasClick(t.clientX, t.clientY);
+}, { passive: false });
+
+canvas.addEventListener('click', (e) => {
+  if (Date.now() - lastTouchHandledTime < 450) return;
+  handleCanvasClick(e.clientX, e.clientY);
+});
+
+function openInspector() {
+  document.getElementById('unit-inspector').classList.remove('hidden');
+  refreshInspector();
+}
+
+function closeInspector() {
+  gameState.inspectedUnitId = null;
+  document.getElementById('unit-inspector').classList.add('hidden');
+}
+
+function refreshInspector() {
+  const unit = gameState.placedUnits.find(u => u.id === gameState.inspectedUnitId);
+  if (!unit) {
+    closeInspector();
+    return;
+  }
+
+  const def = UNIT_TYPES[unit.typeId];
+  const stats = getUnitComputedStats(unit.typeId, unit.level);
+  const isMax = unit.level >= MAX_UNIT_LEVEL;
+  const nextStats = isMax ? null : getUnitComputedStats(unit.typeId, unit.level + 1);
+
+  const upgradeCost = Math.round(def.cost * (0.6 + unit.level * 0.35));
+  const sellValue = Math.round((def.cost + (unit.level - 1) * def.cost * 0.4) * 0.5);
+
+  const iconCanvas = document.getElementById('inspector-icon');
+  const ictx = iconCanvas.getContext('2d');
+  ictx.clearRect(0, 0, 44, 44);
+  drawUnitCharacter(ictx, unit.typeId, 22, 23, 15, 0);
+
+  const rarityBadge = document.getElementById('insp-rarity');
+  rarityBadge.textContent = def.rarity;
+  rarityBadge.style.backgroundColor = def.rarityColor;
+
+  document.getElementById('insp-name').textContent = def.name;
+  document.getElementById('insp-level').textContent = isMax ? 'MAX' : unit.level;
+  if (stats.isFarm) {
+    const curFarmIncome = getFarmUnitIncome(unit.level);
+    const nextFarmIncome = nextStats ? getFarmUnitIncome(unit.level + 1) : 0;
+    const maxFarmIncome = getFarmUnitIncome(MAX_UNIT_LEVEL);
+    document.getElementById('insp-dmg').textContent = `+${curFarmIncome.toLocaleString()}円/W`;
+    document.getElementById('insp-range').textContent = `生産 (${getFarmCount()}体)`;
+    document.getElementById('insp-speed').textContent = '毎ウェーブ';
+    document.getElementById('insp-aoe').textContent = '💰資金生産';
+    document.getElementById('insp-dmg-next').textContent = nextStats ? `→+${nextFarmIncome.toLocaleString()}円` : '(MAX)';
+    document.getElementById('insp-range-next').textContent = '';
+    document.getElementById('insp-speed-next').textContent = '';
+    document.getElementById('insp-max-spec').textContent = `毎W基本1,200円 (現在1体+${maxFarmIncome.toLocaleString()}円)`;
+  } else {
+    document.getElementById('insp-dmg').textContent = stats.isBuilder ? '0 (停止3秒)' : stats.damage.toLocaleString();
+    document.getElementById('insp-range').textContent = stats.isBomb ? 'マップ全て' : stats.range;
+    document.getElementById('insp-speed').textContent = stats.isBomb ? '手動爆発' : `${stats.speed}秒`;
+    document.getElementById('insp-aoe').textContent = stats.isBomb
+      ? '💣全体起爆'
+      : stats.isBuilder
+        ? '🚧道トラップ'
+        : stats.pierceHat
+          ? '🎩貫通投擲'
+          : (stats.aoe ? '範囲すべて' : '単体');
+
+    document.getElementById('insp-dmg-next').textContent = nextStats ? (stats.isBuilder ? '' : `→${nextStats.damage.toLocaleString()}`) : '(MAX)';
+    document.getElementById('insp-range-next').textContent = nextStats && !stats.isBomb ? `→${nextStats.range}` : '';
+    document.getElementById('insp-speed-next').textContent = nextStats && !stats.isBomb ? `→${nextStats.speed}s` : '';
+
+    document.getElementById('insp-max-spec').textContent = stats.isBomb
+      ? `攻${def.maxDamage.toLocaleString()} / 範囲マップ全て / 右下ボタンで爆発`
+      : stats.isBuilder
+        ? `範囲${def.maxRange} / ${def.maxSpeed}秒ごと設置 / 敵を3秒停止`
+        : `攻${def.maxDamage} / 範${def.maxRange} / ${def.maxSpeed}秒`;
+  }
+
+  document.getElementById('insp-kills').textContent = unit.kills;
+  document.getElementById('insp-total-dmg').textContent = unit.totalDamage.toLocaleString();
+
+  const upgBtn = document.getElementById('btn-upgrade-unit');
+  const upgLabel = document.getElementById('insp-upgrade-label');
+  const upgCostWrap = document.getElementById('insp-upgrade-cost-wrap');
+
+  if (isMax) {
+    upgBtn.disabled = true;
+    upgBtn.className = 'flex-1 sketch-btn bg-amber-300 py-1.5 px-2 text-xs sm:text-sm font-extrabold text-slate-900 flex flex-col items-center justify-center';
+    upgLabel.textContent = '👑 最大レベル (MAX)';
+    upgCostWrap.innerHTML = '<span class="text-amber-900">最大スペック到達！</span>';
+  } else {
+    upgBtn.disabled = !gameState.infiniteMoney && gameState.money < upgradeCost;
+    upgBtn.className = 'flex-1 sketch-btn bg-emerald-400 hover:bg-emerald-500 py-1.5 px-2 text-xs sm:text-sm font-extrabold text-slate-900 flex flex-col items-center justify-center';
+    upgLabel.textContent = `⬆️ 強化 (Lv.${unit.level + 1}へ)`;
+    upgCostWrap.innerHTML = `<span id="insp-upgrade-cost">${upgradeCost.toLocaleString()}</span>円`;
+    upgBtn.onclick = () => {
+      if ((!gameState.infiniteMoney && gameState.money < upgradeCost) || unit.level >= MAX_UNIT_LEVEL) return;
+      if (!gameState.infiniteMoney) {
+        gameState.money -= upgradeCost;
+      }
+      unit.level++;
+      if (typeof sendCoopMessage === 'function' && unit.uid) {
+        sendCoopMessage({
+          type: 'upgradeUnit',
+          uid: unit.uid,
+          level: unit.level
+        });
+      }
+      soundEngine.play('upgrade');
+      addEffect('hit', unit.x, unit.y, '#10b981', 30);
+      const label = unit.level >= MAX_UNIT_LEVEL ? 'Lv.MAX到達!' : `Lv.${unit.level} UP!`;
+      addFloatingText(unit.x, unit.y - 20, label, '#059669');
+      updateTopUI();
+      refreshInspector();
+    };
+  }
+
+  document.getElementById('insp-sell-value').textContent = sellValue.toLocaleString();
+  document.getElementById('btn-sell-unit').onclick = () => {
+    if (!gameState.infiniteMoney) {
+      gameState.money += sellValue;
+    }
+    if (typeof sendCoopMessage === 'function' && unit.uid) {
+      sendCoopMessage({
+        type: 'removeUnit',
+        uid: unit.uid
+      });
+    }
+    gameState.placedUnits = gameState.placedUnits.filter(u => u.id !== unit.id);
+    addFloatingText(unit.x, unit.y, gameState.infiniteMoney ? '+∞円' : `+${sellValue}円`, '#0284c7');
+    updateTopUI();
+    closeInspector();
+  };
+}
+
+document.getElementById('btn-close-inspector').onclick = closeInspector;
+
+function openInventoryModal() {
+  gameState.selectedSlotIndex = null;
+  document.getElementById('placement-banner').classList.add('hidden');
+  renderEquipSlots();
+  renderInventoryModal();
+  document.getElementById('modal-inventory').classList.remove('hidden');
+}
+
+function renderInventoryModal() {
+  const preview = document.getElementById('modal-equip-preview');
+  preview.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const typeId = gameState.equippedSlots[i];
+    const box = document.createElement('div');
+    box.className = 'h-14 rounded-xl border-2 border-slate-400 bg-white flex flex-col items-center justify-center relative cursor-pointer hover:border-rose-500';
+    if (typeId) {
+      const def = UNIT_TYPES[typeId];
+      const c = document.createElement('canvas');
+      c.width = 34;
+      c.height = 34;
+      drawUnitCharacter(c.getContext('2d'), typeId, 17, 18, 12, 0);
+      box.appendChild(c);
+      const lbl = document.createElement('span');
+      lbl.className = 'text-[9px] font-extrabold text-slate-700 truncate max-w-full px-1';
+      lbl.textContent = def.name.replace('卵', '');
+      box.appendChild(lbl);
+      box.onclick = () => {
+        gameState.equippedSlots[i] = null;
+        renderInventoryModal();
+        renderEquipSlots();
+      };
+    } else {
+      box.innerHTML = `<span class="text-xs font-bold text-slate-400">枠${i + 1}</span>`;
+    }
+    preview.appendChild(box);
+  }
+
+  const list = document.getElementById('inventory-list');
+  list.innerHTML = '';
+
+  UNIT_ORDER.forEach(typeId => {
+    const owned = gameState.ownedUnits[typeId];
+    const def = UNIT_TYPES[typeId];
+    const isEquipped = gameState.equippedSlots.includes(typeId);
+
+    const card = document.createElement('div');
+    card.className = `border-2 rounded-2xl p-2.5 flex items-center gap-2.5 transition-all ${
+      owned
+        ? isEquipped
+          ? 'border-amber-500 bg-amber-50/70 shadow-sm cursor-pointer'
+          : 'border-slate-700 bg-white hover:bg-slate-50 cursor-pointer'
+        : 'border-slate-300 bg-slate-100 opacity-55'
+    }`;
+
+    const c = document.createElement('canvas');
+    c.width = 48;
+    c.height = 48;
+    c.className = 'rounded-xl border border-slate-300 bg-white shrink-0';
+    if (owned) {
+      drawUnitCharacter(c.getContext('2d'), typeId, 24, 25, 16, 0);
+    } else {
+      const qctx = c.getContext('2d');
+      qctx.fillStyle = '#94a3b8';
+      qctx.font = '800 22px sans-serif';
+      qctx.textAlign = 'center';
+      qctx.textBaseline = 'middle';
+      qctx.fillText('？', 24, 25);
+    }
+
+    const stats = owned ? getUnitComputedStats(typeId, owned.startLevel) : getUnitComputedStats(typeId, MAX_UNIT_LEVEL);
+
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'flex-1 min-w-0';
+    infoDiv.innerHTML = `
+      <div class="flex items-center justify-between gap-1">
+        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full text-white" style="background:${def.rarityColor}">${def.rarity}</span>
+        ${owned ? `<span class="text-[11px] font-extrabold text-indigo-600">初期Lv.${owned.startLevel >= MAX_UNIT_LEVEL ? 'MAX' : owned.startLevel} (所持:${owned.count})</span>` : `<span class="text-[10px] font-bold text-slate-400">未所持</span>`}
+      </div>
+      <div class="font-extrabold text-sm text-slate-900 mt-0.5">${owned ? def.name : '？？？'}</div>
+      ${owned ? `
+        <div class="text-[11px] font-bold text-slate-600 mt-0.5">
+          💰${def.cost}円 | ${def.isFarm ? `💰+${stats.damage.toLocaleString()}円/W | 🕶️数で増加` : def.isBomb ? `💥${stats.damage.toLocaleString()} | 🎯マップ全て | 💣手動爆発` : def.isBuilder ? `🎯${stats.range} | ⚡${stats.speed}s | 🚧3秒停止` : `⚔️${stats.damage} | 🎯${stats.range} | ⚡${stats.speed}s ${def.pierceHat ? '🎩貫通' : (def.aoe ? '💥範囲' : '')}`}
+        </div>
+        <div class="text-[10px] font-bold text-slate-400">
+          MAX時: ${def.isFarm ? `毎W基本${def.maxDamage.toLocaleString()}円 (数で増加)` : def.isBomb ? `攻${def.maxDamage.toLocaleString()} / 範囲マップ全て` : def.isBuilder ? `範${def.maxRange} / ${def.maxSpeed}s / 3秒停止` : `攻${def.maxDamage} / 範${def.maxRange} / ${def.maxSpeed}s`}
+        </div>
+        <div class="mt-1 text-right">
+          <span class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg ${
+            isEquipped ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-white'
+          }">
+            ${isEquipped ? '✔ 装備中（タップで解除）' : '＋ 装備する'}
+          </span>
+        </div>
+      ` : `<div class="text-[11px] text-slate-400 mt-1">${(typeId === 'hat' || typeId === 'builder' || typeId === 'bomb' || typeId === 'farm') ? 'ショップで購入できます' : 'ガチャで入手できます'}</div>`}
+    `;
+
+    card.appendChild(c);
+    card.appendChild(infoDiv);
+
+    if (owned) {
+      card.onclick = () => {
+        const eqIdx = gameState.equippedSlots.indexOf(typeId);
+        if (eqIdx !== -1) {
+          gameState.equippedSlots[eqIdx] = null;
+          showToast(`${def.name} を外しました`);
+        } else {
+          const emptyIdx = gameState.equippedSlots.indexOf(null);
+          if (emptyIdx === -1) {
+            showToast('装備枠（5枠）がいっぱいです！どれか外してください');
+            return;
+          }
+          gameState.equippedSlots[emptyIdx] = typeId;
+          showToast(`${def.name} を装備しました！`);
+        }
+        renderInventoryModal();
+        renderEquipSlots();
+      };
+    }
+
+    list.appendChild(card);
+  });
+}
+
+document.getElementById('btn-inventory').onclick = openInventoryModal;
+document.getElementById('btn-close-inventory').onclick = () => {
+  document.getElementById('modal-inventory').classList.add('hidden');
+};
+
+let currentRateTab = 'normal';
+
+function rollSingleGacha(isLucky = false) {
+  const rates = getActiveGachaRates(isLucky);
+  const rand = Math.random() * 100;
+  let cumulative = 0;
+  for (const typeId of GACHA_UNIT_ORDER) {
+    const rate = rates[typeId];
+    cumulative += rate;
+    if (rand <= cumulative) {
+      return typeId;
+    }
+  }
+  return 'normal';
+}
+
+function executeGacha(times, isLucky = false) {
+  const totalCost = isLucky ? 900 : (times === 10 ? 900 : times * 100);
+  if (!gameState.infiniteMoney && gameState.money < totalCost) {
+    showToast(`お金が足りません！（${totalCost}円必要）`);
+    return;
+  }
+
+  if (!gameState.infiniteMoney) {
+    gameState.money -= totalCost;
+  }
+  soundEngine.play('gacha');
+  updateTopUI();
+
+  currentRateTab = isLucky ? 'lucky' : 'normal';
+  populateGachaRates();
+
+  const results = [];
+  for (let i = 0; i < times; i++) {
+    const pulledId = rollSingleGacha(isLucky);
+    const isNew = !gameState.ownedUnits[pulledId];
+    let leveledUp = false;
+    if (isNew) {
+      gameState.ownedUnits[pulledId] = { count: 1, startLevel: 1 };
+      const emptyIdx = gameState.equippedSlots.indexOf(null);
+      if (emptyIdx !== -1) {
+        gameState.equippedSlots[emptyIdx] = pulledId;
+      }
+    } else {
+      gameState.ownedUnits[pulledId].count++;
+      if (gameState.ownedUnits[pulledId].startLevel < MAX_UNIT_LEVEL) {
+        gameState.ownedUnits[pulledId].startLevel++;
+        leveledUp = true;
+      }
+    }
+    results.push({
+      typeId: pulledId,
+      isNew,
+      leveledUp,
+      isLucky,
+      currentStartLevel: gameState.ownedUnits[pulledId].startLevel
+    });
+  }
+
+  renderEquipSlots();
+  renderGachaResults(results);
+}
+
+function renderGachaResults(results) {
+  document.getElementById('gacha-idle').classList.add('hidden');
+  const container = document.getElementById('gacha-results');
+  container.classList.remove('hidden');
+  container.className = results.length > 1
+    ? 'w-full grid grid-cols-2 gap-1.5 max-h-[210px] overflow-y-auto p-1'
+    : 'w-full flex flex-col items-center justify-center p-2';
+  container.innerHTML = '';
+
+  results.forEach(res => {
+    const def = UNIT_TYPES[res.typeId];
+    const item = document.createElement('div');
+    item.className = 'bg-white border-2 rounded-xl p-2 flex items-center gap-2 animate-pop shadow-xs';
+    item.style.borderColor = def.rarityColor;
+
+    const c = document.createElement('canvas');
+    c.width = 40;
+    c.height = 40;
+    drawUnitCharacter(c.getContext('2d'), res.typeId, 20, 21, 14, 0);
+
+    const statusTag = res.isNew
+      ? '<span class="text-[9px] font-extrabold text-rose-600 bg-rose-100 px-1 rounded">NEW!</span>'
+      : res.leveledUp
+        ? `<span class="text-[9px] font-extrabold text-indigo-600 bg-indigo-100 px-1 rounded">初期Lv.${res.currentStartLevel >= MAX_UNIT_LEVEL ? 'MAX' : res.currentStartLevel}!</span>`
+        : '<span class="text-[9px] font-bold text-amber-700 bg-amber-100 px-1 rounded">初期Lv.MAX済</span>';
+
+    const txt = document.createElement('div');
+    txt.className = 'min-w-0 flex-1';
+    txt.innerHTML = `
+      <div class="flex items-center gap-1">
+        <span class="text-[9px] font-extrabold px-1.5 py-0.2 rounded text-white" style="background:${def.rarityColor}">${def.rarity}</span>
+        ${statusTag}
+      </div>
+      <div class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${def.name}</div>
+    `;
+
+    item.appendChild(c);
+    item.appendChild(txt);
+    container.appendChild(item);
+  });
+}
+
+function populateGachaRates() {
+  const isLucky = currentRateTab === 'lucky';
+  const boosted = isDoubleLuckActive();
+  const rates = getActiveGachaRates(isLucky);
+  const tabNormal = document.getElementById('tab-rate-normal');
+  const tabLucky = document.getElementById('tab-rate-lucky');
+  const luckInd = document.getElementById('gacha-luck-indicator');
+
+  if (luckInd) {
+    if (boosted) luckInd.classList.remove('hidden');
+    else luckInd.classList.add('hidden');
+  }
+
+  if (tabNormal && tabLucky) {
+    tabNormal.className = isLucky
+      ? 'text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-amber-100'
+      : 'text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-300 text-slate-900';
+    tabLucky.className = isLucky
+      ? 'text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-pink-500 text-white'
+      : 'text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-pink-100';
+  }
+
+  const list = document.getElementById('gacha-rates-list');
+  list.innerHTML = '';
+  GACHA_UNIT_ORDER.forEach(typeId => {
+    const def = UNIT_TYPES[typeId];
+    const rate = rates[typeId];
+    const isBoostedHigh = boosted && (typeId === 'mythic' || typeId === 'god' || typeId === 'ultimate');
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between py-1 border-b border-slate-100 last:border-none';
+    row.innerHTML = `
+      <div class="flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${def.rarityColor}"></span>
+        <span class="font-extrabold text-slate-800">${def.name}</span>
+        <span class="font-extrabold ${isBoostedHigh ? 'text-emerald-600' : 'text-rose-600'}">(${rate}%${isBoostedHigh ? ' 🍀2倍!' : ''})</span>
+      </div>
+      <div class="text-[11px] font-bold text-slate-500">
+        ${def.cost}円 / MAX:攻${def.maxDamage} 範${def.maxRange} ${def.maxSpeed}s
+      </div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function formatRemainingLuckTime() {
+  const remMs = Math.max(0, gameState.luckBoostEndTime - Date.now());
+  const totalSec = Math.ceil(remMs / 1000);
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${min}分${String(sec).padStart(2, '0')}秒`;
+}
+
+function updateShopUI() {
+  document.getElementById('shop-money').textContent = gameState.infiniteMoney ? '∞' : gameState.money.toLocaleString();
+  const boosted = isDoubleLuckActive();
+  const timerEl = document.getElementById('shop-luck-timer');
+  const badgeEl = document.getElementById('shop-luck-badge');
+
+  if (boosted) {
+    const tStr = formatRemainingLuckTime();
+    timerEl.textContent = `🍀 発動中（残り ${tStr}）`;
+    timerEl.className = 'text-xs font-extrabold text-emerald-600';
+    if (badgeEl) {
+      badgeEl.textContent = `🍀2倍 ${tStr}`;
+      badgeEl.classList.remove('hidden');
+    }
+  } else {
+    timerEl.textContent = '未発動';
+    timerEl.className = 'text-xs font-extrabold text-slate-400';
+    if (badgeEl) badgeEl.classList.add('hidden');
+  }
+
+  document.getElementById('btn-buy-luck').disabled = !gameState.infiniteMoney && gameState.money < 2000;
+
+  const hatOwned = gameState.ownedUnits['hat'];
+  const hatOwnedEl = document.getElementById('shop-hat-owned');
+  const buyHatBtn = document.getElementById('btn-buy-hat');
+  const buyHatLabel = document.getElementById('btn-buy-hat-label');
+
+  if (hatOwned) {
+    if (hatOwned.startLevel >= MAX_UNIT_LEVEL) {
+      hatOwnedEl.textContent = '👑 所持済 (初期Lv.MAX)';
+      buyHatLabel.textContent = '購入済 (MAX)';
+      buyHatBtn.disabled = true;
+    } else {
+      hatOwnedEl.textContent = `所持済 (初期Lv.${hatOwned.startLevel} → 購入でLv.${hatOwned.startLevel + 1})`;
+      buyHatLabel.textContent = '初期LvUP購入';
+      buyHatBtn.disabled = !gameState.infiniteMoney && gameState.money < 3500;
+    }
+  } else {
+    hatOwnedEl.textContent = '未所持';
+    buyHatLabel.textContent = '購入する';
+    buyHatBtn.disabled = !gameState.infiniteMoney && gameState.money < 3500;
+  }
+
+  const hatCanvas = document.getElementById('shop-hat-icon');
+  if (hatCanvas) {
+    const hctx = hatCanvas.getContext('2d');
+    hctx.clearRect(0, 0, 56, 56);
+    drawUnitCharacter(hctx, 'hat', 28, 34, 16, 0);
+  }
+
+  const capStatusEl = document.getElementById('shop-capacity-status');
+  const buyCapBtn = document.getElementById('btn-buy-capacity');
+  const buyCapLabel = document.getElementById('btn-buy-capacity-label');
+  const buyCapCostEl = document.getElementById('btn-buy-capacity-cost');
+  if (capStatusEl && buyCapBtn) {
+    const isMaxCap = gameState.maxPlacedUnits >= ABSOLUTE_MAX_PLACED_UNITS;
+    const nextCapCost = getNextCapacityUpgradeCost();
+    capStatusEl.textContent = `現在: ${gameState.maxPlacedUnits}体 / 最大 ${ABSOLUTE_MAX_PLACED_UNITS}体`;
+    if (isMaxCap) {
+      buyCapLabel.textContent = '上限MAX';
+      buyCapCostEl.textContent = '最大到達';
+      buyCapBtn.disabled = true;
+    } else {
+      buyCapLabel.textContent = '増やす (+1)';
+      buyCapCostEl.textContent = `💰 ${nextCapCost.toLocaleString()}円`;
+      buyCapBtn.disabled = !gameState.infiniteMoney && gameState.money < nextCapCost;
+    }
+  }
+
+  const builderOwned = gameState.ownedUnits['builder'];
+  const builderOwnedEl = document.getElementById('shop-builder-owned');
+  const buyBuilderBtn = document.getElementById('btn-buy-builder');
+  const buyBuilderLabel = document.getElementById('btn-buy-builder-label');
+  if (builderOwnedEl && buyBuilderBtn) {
+    if (builderOwned) {
+      if (builderOwned.startLevel >= MAX_UNIT_LEVEL) {
+        builderOwnedEl.textContent = '👑 所持済 (初期Lv.MAX)';
+        buyBuilderLabel.textContent = '購入済 (MAX)';
+        buyBuilderBtn.disabled = true;
+      } else {
+        builderOwnedEl.textContent = `所持済 (初期Lv.${builderOwned.startLevel} → 購入でLv.${builderOwned.startLevel + 1})`;
+        buyBuilderLabel.textContent = '初期LvUP購入';
+        buyBuilderBtn.disabled = !gameState.infiniteMoney && gameState.money < 5000;
+      }
+    } else {
+      builderOwnedEl.textContent = '未所持';
+      buyBuilderLabel.textContent = '購入する';
+      buyBuilderBtn.disabled = !gameState.infiniteMoney && gameState.money < 5000;
+    }
+  }
+  const builderCanvas = document.getElementById('shop-builder-icon');
+  if (builderCanvas) {
+    const bctx = builderCanvas.getContext('2d');
+    bctx.clearRect(0, 0, 56, 56);
+    drawUnitCharacter(bctx, 'builder', 28, 32, 16, 0);
+  }
+
+  const bombOwned = gameState.ownedUnits['bomb'];
+  const bombOwnedEl = document.getElementById('shop-bomb-owned');
+  const buyBombBtn = document.getElementById('btn-buy-bomb');
+  const buyBombLabel = document.getElementById('btn-buy-bomb-label');
+  if (bombOwnedEl && buyBombBtn) {
+    if (bombOwned) {
+      if (bombOwned.startLevel >= MAX_UNIT_LEVEL) {
+        bombOwnedEl.textContent = '👑 所持済 (初期Lv.MAX)';
+        buyBombLabel.textContent = '購入済 (MAX)';
+        buyBombBtn.disabled = true;
+      } else {
+        bombOwnedEl.textContent = `所持済 (初期Lv.${bombOwned.startLevel} → 購入でLv.${bombOwned.startLevel + 1})`;
+        buyBombLabel.textContent = '初期LvUP購入';
+        buyBombBtn.disabled = !gameState.infiniteMoney && gameState.money < 5000;
+      }
+    } else {
+      bombOwnedEl.textContent = '未所持';
+      buyBombLabel.textContent = '購入する';
+      buyBombBtn.disabled = !gameState.infiniteMoney && gameState.money < 5000;
+    }
+  }
+  const bombCanvas = document.getElementById('shop-bomb-icon');
+  if (bombCanvas) {
+    const mctx = bombCanvas.getContext('2d');
+    mctx.clearRect(0, 0, 56, 56);
+    drawUnitCharacter(mctx, 'bomb', 28, 32, 16, 0);
+  }
+
+  const farmOwned = gameState.ownedUnits['farm'];
+  const farmOwnedEl = document.getElementById('shop-farm-owned');
+  const buyFarmBtn = document.getElementById('btn-buy-farm');
+  const buyFarmLabel = document.getElementById('btn-buy-farm-label');
+  if (farmOwnedEl && buyFarmBtn) {
+    if (farmOwned) {
+      if (farmOwned.startLevel >= MAX_UNIT_LEVEL) {
+        farmOwnedEl.textContent = '👑 所持済 (初期Lv.MAX)';
+        buyFarmLabel.textContent = '購入済 (MAX)';
+        buyFarmBtn.disabled = true;
+      } else {
+        farmOwnedEl.textContent = `所持済 (初期Lv.${farmOwned.startLevel} → 購入でLv.${farmOwned.startLevel + 1})`;
+        buyFarmLabel.textContent = '初期LvUP購入';
+        buyFarmBtn.disabled = !gameState.infiniteMoney && gameState.money < 2000;
+      }
+    } else {
+      farmOwnedEl.textContent = '未所持';
+      buyFarmLabel.textContent = '購入する';
+      buyFarmBtn.disabled = !gameState.infiniteMoney && gameState.money < 2000;
+    }
+  }
+  const farmCanvas = document.getElementById('shop-farm-icon');
+  if (farmCanvas) {
+    const fctx = farmCanvas.getContext('2d');
+    fctx.clearRect(0, 0, 56, 56);
+    drawUnitCharacter(fctx, 'farm', 28, 34, 16, 0);
+  }
+}
+
+function openShopModal() {
+  closeInspector();
+  gameState.selectedSlotIndex = null;
+  document.getElementById('placement-banner').classList.add('hidden');
+  renderEquipSlots();
+  updateShopUI();
+  document.getElementById('modal-shop').classList.remove('hidden');
+}
+
+document.getElementById('btn-shop').onclick = openShopModal;
+document.getElementById('btn-close-shop').onclick = () => {
+  document.getElementById('modal-shop').classList.add('hidden');
+};
+
+document.getElementById('btn-buy-luck').onclick = () => {
+  if (!gameState.infiniteMoney && gameState.money < 2000) {
+    showToast('お金が足りません！（2,000円必要）');
+    return;
+  }
+  if (!gameState.infiniteMoney) {
+    gameState.money -= 2000;
+  }
+  const base = Math.max(Date.now(), gameState.luckBoostEndTime);
+  gameState.luckBoostEndTime = base + 15 * 60 * 1000;
+  soundEngine.play('gacha');
+  showToast('🍀 2倍ラックが15分間発動しました！');
+  updateTopUI();
+  updateShopUI();
+  populateGachaRates();
+};
+
+document.getElementById('btn-buy-hat').onclick = () => {
+  if (!gameState.infiniteMoney && gameState.money < 3500) {
+    showToast('お金が足りません！（3,500円必要）');
+    return;
+  }
+  const existing = gameState.ownedUnits['hat'];
+  if (existing && existing.startLevel >= MAX_UNIT_LEVEL) {
+    showToast('帽子卵はすでに初期Lv.MAXです！');
+    return;
+  }
+  if (!gameState.infiniteMoney) {
+    gameState.money -= 3500;
+  }
+  if (!existing) {
+    gameState.ownedUnits['hat'] = { count: 1, startLevel: 1 };
+    const emptyIdx = gameState.equippedSlots.indexOf(null);
+    if (emptyIdx !== -1) {
+      gameState.equippedSlots[emptyIdx] = 'hat';
+    }
+    showToast('🎩 帽子卵を入手しました！（持ち物に追加）');
+  } else {
+    existing.count += 1;
+    existing.startLevel = Math.min(MAX_UNIT_LEVEL, existing.startLevel + 1);
+    showToast(`🎩 帽子卵の初期Lvが ${existing.startLevel} にアップしました！`);
+  }
+  soundEngine.play('gacha');
+  updateTopUI();
+  updateShopUI();
+  renderEquipSlots();
+};
+
+document.getElementById('btn-buy-capacity').onclick = () => {
+  if (gameState.maxPlacedUnits >= ABSOLUTE_MAX_PLACED_UNITS) {
+    showToast(`配置上限は最大${ABSOLUTE_MAX_PLACED_UNITS}体です！`);
+    return;
+  }
+  const cost = getNextCapacityUpgradeCost();
+  if (!gameState.infiniteMoney && gameState.money < cost) {
+    showToast(`お金が足りません！（${cost.toLocaleString()}円必要）`);
+    return;
+  }
+  if (!gameState.infiniteMoney) {
+    gameState.money -= cost;
+  }
+  gameState.maxPlacedUnits = Math.min(ABSOLUTE_MAX_PLACED_UNITS, gameState.maxPlacedUnits + 1);
+  soundEngine.play('upgrade');
+  showToast(`🥚 卵の配置上限が ${gameState.maxPlacedUnits}体 になりました！`);
+  updateTopUI();
+  updateShopUI();
+};
+
+function purchaseShopUnit(typeId, price, iconEmoji) {
+  if (!gameState.infiniteMoney && gameState.money < price) {
+    showToast(`お金が足りません！（${price.toLocaleString()}円必要）`);
+    return;
+  }
+  const def = UNIT_TYPES[typeId];
+  const existing = gameState.ownedUnits[typeId];
+  if (existing && existing.startLevel >= MAX_UNIT_LEVEL) {
+    showToast(`${def.name}はすでに初期Lv.MAXです！`);
+    return;
+  }
+  if (!gameState.infiniteMoney) {
+    gameState.money -= price;
+  }
+  if (!existing) {
+    gameState.ownedUnits[typeId] = { count: 1, startLevel: 1 };
+    const emptyIdx = gameState.equippedSlots.indexOf(null);
+    if (emptyIdx !== -1) {
+      gameState.equippedSlots[emptyIdx] = typeId;
+    }
+    showToast(`${iconEmoji} ${def.name}を入手しました！（持ち物に追加）`);
+  } else {
+    existing.count += 1;
+    existing.startLevel = Math.min(MAX_UNIT_LEVEL, existing.startLevel + 1);
+    showToast(`${iconEmoji} ${def.name}の初期Lvが ${existing.startLevel} にアップしました！`);
+  }
+  soundEngine.play('gacha');
+  updateTopUI();
+  updateShopUI();
+  renderEquipSlots();
+}
+
+document.getElementById('btn-buy-builder').onclick = () => purchaseShopUnit('builder', 5000, '🚧');
+document.getElementById('btn-buy-bomb').onclick = () => purchaseShopUnit('bomb', 5000, '💣');
+document.getElementById('btn-buy-farm').onclick = () => purchaseShopUnit('farm', 2000, '🕶️');
+document.getElementById('btn-detonate-bomb').onclick = detonateBombUnits;
+
+document.getElementById('tab-rate-normal').onclick = () => {
+  currentRateTab = 'normal';
+  populateGachaRates();
+};
+document.getElementById('tab-rate-lucky').onclick = () => {
+  currentRateTab = 'lucky';
+  populateGachaRates();
+};
+
+document.getElementById('btn-gacha').onclick = () => {
+  closeInspector();
+  populateGachaRates();
+  document.getElementById('gacha-money').textContent = gameState.infiniteMoney ? '∞' : gameState.money.toLocaleString();
+  document.getElementById('modal-gacha').classList.remove('hidden');
+};
+document.getElementById('btn-close-gacha').onclick = () => {
+  document.getElementById('modal-gacha').classList.add('hidden');
+};
+document.getElementById('btn-pull-1').onclick = () => executeGacha(1, false);
+document.getElementById('btn-pull-10').onclick = () => executeGacha(10, false);
+document.getElementById('btn-pull-lucky').onclick = () => executeGacha(1, true);
+
+// ==========================================
+// 保存（セーブ）・ロード機能
+// ==========================================
+function getAllSavedSlots() {
+  try {
+    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function setAllSavedSlots(slots) {
+  try {
+    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(slots));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function createSaveSnapshot() {
+  const remainingLuckMs = Math.max(0, gameState.luckBoostEndTime - Date.now());
+  return {
+    savedAt: Date.now(),
+    wave: Math.max(1, gameState.wave),
+    bestWave: Math.max(1, gameState.bestWave),
+    money: gameState.money,
+    baseHp: gameState.baseHp,
+    baseMaxHp: gameState.baseMaxHp,
+    maxPlacedUnits: gameState.maxPlacedUnits,
+    infiniteMoney: !!gameState.infiniteMoney,
+    waveSkipUnlocked: !!gameState.waveSkipUnlocked,
+    remainingLuckMs: remainingLuckMs,
+    ownedUnits: JSON.parse(JSON.stringify(gameState.ownedUnits)),
+    equippedSlots: [...gameState.equippedSlots],
+    placedUnits: gameState.placedUnits.map(u => ({
+      typeId: u.typeId,
+      x: u.x,
+      y: u.y,
+      level: u.level,
+      kills: u.kills || 0,
+      totalDamage: u.totalDamage || 0
+    }))
+  };
+}
+
+function applySaveSnapshot(data) {
+  gameState.isGameOver = false;
+  document.getElementById('modal-gameover').classList.add('hidden');
+
+  gameState.ownedUnits = data.ownedUnits && typeof data.ownedUnits === 'object'
+    ? JSON.parse(JSON.stringify(data.ownedUnits))
+    : { normal: { count: 1, startLevel: 1 } };
+
+  gameState.equippedSlots = Array.isArray(data.equippedSlots) && data.equippedSlots.length === 5
+    ? [...data.equippedSlots]
+    : ['normal', null, null, null, null];
+
+  gameState.money = Number.isFinite(Number(data.money)) ? Math.max(0, Number(data.money)) : 250;
+  gameState.baseMaxHp = Number.isFinite(Number(data.baseMaxHp)) ? Math.max(1, Number(data.baseMaxHp)) : 200;
+  gameState.baseHp = Number.isFinite(Number(data.baseHp)) ? Math.max(1, Math.min(gameState.baseMaxHp, Number(data.baseHp))) : gameState.baseMaxHp;
+  gameState.maxPlacedUnits = Number.isFinite(Number(data.maxPlacedUnits))
+    ? Math.max(BASE_PLACED_UNITS, Math.min(ABSOLUTE_MAX_PLACED_UNITS, Math.floor(Number(data.maxPlacedUnits))))
+    : BASE_PLACED_UNITS;
+  gameState.infiniteMoney = !!data.infiniteMoney;
+  gameState.waveSkipUnlocked = !!data.waveSkipUnlocked;
+  gameState.luckBoostEndTime = data.remainingLuckMs > 0 ? Date.now() + Number(data.remainingLuckMs) : 0;
+
+  gameState.traps = [];
+  gameState.enemies = [];
+  gameState.projectiles = [];
+  gameState.effects = [];
+  gameState.floatingTexts = [];
+  gameState.selectedSlotIndex = null;
+  document.getElementById('placement-banner').classList.add('hidden');
+  closeInspector();
+
+  gameState.placedUnits = Array.isArray(data.placedUnits)
+    ? data.placedUnits
+      .filter(u => u && UNIT_TYPES[u.typeId])
+      .slice(0, gameState.maxPlacedUnits)
+      .map(u => ({
+        id: placedUnitIdCounter++,
+        typeId: u.typeId,
+        x: Math.max(24, Math.min(canvasWidth - 24, Number(u.x) || canvasWidth * 0.5)),
+        y: Math.max(92, Math.min(canvasHeight - 92, Number(u.y) || canvasHeight * 0.5)),
+        level: Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(u.level) || 1)),
+        cooldown: 0,
+        attackAnim: 0,
+        downTimer: 0,
+        kills: Number(u.kills) || 0,
+        totalDamage: Number(u.totalDamage) || 0
+      }))
+    : [];
+
+  const targetWave = Math.max(1, Math.floor(Number(data.wave) || 1));
+  gameState.bestWave = Math.max(targetWave, Math.floor(Number(data.bestWave) || targetWave));
+
+  populateGachaRates();
+  renderEquipSlots();
+  startWave(targetWave);
+  updateTopUI();
+}
+
+function renderSavedCodesUI() {
+  const slots = getAllSavedSlots();
+  const keys = Object.keys(slots);
+
+  const hintEl = document.getElementById('saved-codes-hint');
+  if (hintEl) {
+    hintEl.textContent = keys.length > 0
+      ? `保存済みコード: ${keys.join(' / ')}`
+      : '保存済みコード: なし';
+  }
+
+  const listEl = document.getElementById('load-codes-list');
+  if (listEl) {
+    listEl.innerHTML = '';
+    if (keys.length === 0) {
+      listEl.innerHTML = '<div class="text-xs font-bold text-slate-400 text-center py-2">まだ保存されたコードがありません</div>';
+    } else {
+      keys.forEach(code => {
+        const info = slots[code];
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left px-3 py-2 rounded-xl border-2 border-slate-300 bg-white hover:border-sky-500 hover:bg-sky-50 flex items-center justify-between text-xs font-extrabold';
+        row.innerHTML = `
+          <span class="text-slate-900">🔑 ${code}</span>
+          <span class="text-indigo-600">ウェーブ ${info.wave}（タップで入力）</span>
+        `;
+        row.onclick = () => {
+          document.getElementById('input-load-code').value = code;
+        };
+        listEl.appendChild(row);
+      });
+    }
+  }
+}
+
+document.getElementById('btn-open-save').onclick = () => {
+  closeInspector();
+  document.getElementById('save-current-wave').textContent = `W${gameState.wave}`;
+  renderSavedCodesUI();
+  document.getElementById('modal-save').classList.remove('hidden');
+  setTimeout(() => document.getElementById('input-save-code').focus(), 50);
+};
+
+document.getElementById('btn-close-save').onclick = () => {
+  document.getElementById('modal-save').classList.add('hidden');
+};
+
+document.getElementById('btn-confirm-save').onclick = () => {
+  const code = document.getElementById('input-save-code').value.trim();
+  if (!code) {
+    showToast('保存するコードを入力してください！');
+    return;
+  }
+  const slots = getAllSavedSlots();
+  slots[code] = createSaveSnapshot();
+  if (setAllSavedSlots(slots)) {
+    soundEngine.play('upgrade');
+    renderSavedCodesUI();
+    document.getElementById('modal-save').classList.add('hidden');
+    showToast(`💾 コード「${code}」でウェーブ${gameState.wave}を保存しました！`);
+  } else {
+    showToast('保存に失敗しました（ブラウザのストレージ制限）');
+  }
+};
+
+document.getElementById('btn-open-load').onclick = () => {
+  closeInspector();
+  renderSavedCodesUI();
+  document.getElementById('modal-load').classList.remove('hidden');
+  setTimeout(() => document.getElementById('input-load-code').focus(), 50);
+};
+
+document.getElementById('btn-close-load').onclick = () => {
+  document.getElementById('modal-load').classList.add('hidden');
+};
+
+document.getElementById('btn-confirm-load').onclick = () => {
+  const code = document.getElementById('input-load-code').value.trim();
+  if (!code) {
+    showToast('ロードするコードを入力してください！');
+    return;
+  }
+  const slots = getAllSavedSlots();
+  if (!slots[code]) {
+    showToast(`コード「${code}」のデータが見つかりません！`);
+    return;
+  }
+  applySaveSnapshot(slots[code]);
+  soundEngine.play('gacha');
+  document.getElementById('modal-load').classList.add('hidden');
+  showToast(`📂 コード「${code}」（ウェーブ${gameState.wave}）から再開しました！`);
+};
+
+function triggerGameOver() {
+  gameState.isGameOver = true;
+  gameState.selectedSlotIndex = null;
+  document.getElementById('placement-banner').classList.add('hidden');
+  updateBombActionButton();
+  closeInspector();
+  document.getElementById('go-wave').textContent = gameState.wave;
+  document.getElementById('modal-gameover').classList.remove('hidden');
+}
+
+document.getElementById('btn-restart').onclick = () => {
+  gameState.isGameOver = false;
+  gameState.baseHp = 200;
+  gameState.baseMaxHp = 200;
+  if (!gameState.infiniteMoney) {
+    gameState.money = 250;
+  }
+  gameState.placedUnits = [];
+  gameState.traps = [];
+  gameState.enemies = [];
+  gameState.projectiles = [];
+  gameState.effects = [];
+  gameState.floatingTexts = [];
+  gameState.selectedSlotIndex = null;
+  document.getElementById('placement-banner').classList.add('hidden');
+  document.getElementById('modal-gameover').classList.add('hidden');
+
+  renderEquipSlots();
+  startWave(1);
+  if (typeof sendCoopMessage === 'function') {
+    sendCoopMessage({ type: 'restartGame' });
+  }
+  showToast('キャラクターを引き継いでウェーブ1から再スタート！');
+};
+
+function jumpToWave(targetWave, fromRemote = false) {
+  const safeWave = Math.max(1, Math.floor(Number(targetWave) || 1));
+  if (gameState.isGameOver) {
+    gameState.isGameOver = false;
+    document.getElementById('modal-gameover').classList.add('hidden');
+  }
+  gameState.traps = [];
+  gameState.enemies = [];
+  gameState.projectiles = [];
+  gameState.effects = [];
+  gameState.floatingTexts = [];
+  closeInspector();
+  startWave(safeWave);
+  if (!fromRemote && typeof sendCoopMessage === 'function') {
+    sendCoopMessage({ type: 'jumpWave', wave: safeWave });
+  }
+  soundEngine.play('place');
+  showToast(`⏭️ ウェーブ ${safeWave} に移動しました！`);
+}
+
+document.getElementById('btn-skip-1').onclick = () => jumpToWave(gameState.wave + 1);
+document.getElementById('btn-skip-10').onclick = () => jumpToWave(gameState.wave + 10);
+document.getElementById('btn-skip-jump').onclick = () => {
+  const val = parseInt(document.getElementById('input-skip-wave').value, 10);
+  if (!Number.isFinite(val) || val < 1) {
+    showToast('1以上のウェーブ番号を入力してください！');
+    return;
+  }
+  jumpToWave(val);
+};
+
+window.onload = function () {
+  resizeCanvas();
+  populateGachaRates();
+  updateShopUI();
+  renderEquipSlots();
+  startWave(1);
+  requestAnimationFrame(gameLoop);
+};
+
+let secretCodeBuffer = '';
+function unlockAllUnitsBySecretCode() {
+  UNIT_ORDER.forEach(typeId => {
+    if (!gameState.ownedUnits[typeId]) {
+      gameState.ownedUnits[typeId] = { count: 1, startLevel: 1 };
+    }
+
+    if (!gameState.equippedSlots.includes(typeId)) {
+      const emptyIdx = gameState.equippedSlots.indexOf(null);
+      if (emptyIdx !== -1) {
+        gameState.equippedSlots[emptyIdx] = typeId;
+      }
+    }
+  });
+
+  gameState.infiniteMoney = true;
+  gameState.waveSkipUnlocked = true;
+
+  soundEngine.play('gacha');
+  updateTopUI();
+  if (!document.getElementById('modal-inventory').classList.contains('hidden')) {
+    renderInventoryModal();
+  }
+  if (!document.getElementById('modal-shop').classList.contains('hidden')) {
+    updateShopUI();
+  }
+
+  showToast('🍯 全キャラ解放＆お金無限＆ウェーブスキップ解放！');
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea') return;
+  if (e.key.length !== 1) return;
+
+  secretCodeBuffer = (secretCodeBuffer + e.key.toLowerCase()).slice(-5);
+  if (secretCodeBuffer.endsWith('honey')) {
+    secretCodeBuffer = '';
+    unlockAllUnitsBySecretCode();
+  }
+});
+
+document.getElementById('btn-speed').onclick = () => {
+  const speeds = [1, 2, 3];
+  const nextIdx = (speeds.indexOf(gameState.gameSpeed) + 1) % speeds.length;
+  gameState.gameSpeed = speeds[nextIdx];
+  document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
+  if (typeof sendCoopMessage === 'function') {
+    sendCoopMessage({ type: 'setSpeed', speed: gameState.gameSpeed });
+  }
+  showToast(`ゲーム速度: ${gameState.gameSpeed}x`);
+};
+
+// ==========================================
+// 協力プレイ（PeerJS WebRTC P2P通信）
+// ==========================================
+const coopState = {
+  peer: null,
+  conn: null,
+  isHost: false,
+  connected: false,
+  roomCode: '',
+  myId: Math.random().toString(36).slice(2, 8)
+};
+
+function screenToWorldPos(sx, sy) {
+  const scale = gameState.worldScale || 1;
+  return {
+    wx: (sx - gameState.worldOffsetX) / scale,
+    wy: (sy - gameState.worldOffsetY) / scale
+  };
+}
+
+function worldToScreenPos(wx, wy) {
+  const scale = gameState.worldScale || 1;
+  return {
+    x: gameState.worldOffsetX + wx * scale,
+    y: gameState.worldOffsetY + wy * scale
+  };
+}
+
+function makePeerIdFromPassphrase(passphrase) {
+  const clean = passphrase.trim().toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = ((hash << 5) - hash + clean.charCodeAt(i)) | 0;
+  }
+  const hex = Math.abs(hash).toString(16);
+  const safeAscii = encodeURIComponent(clean).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 28);
+  return `egg-td-coop-${safeAscii}-${hex}`;
+}
+
+function updateCoopUI(statusText, isConnected = false) {
+  coopState.connected = isConnected;
+  const statusEl = document.getElementById('coop-status-text');
+  const dotEl = document.getElementById('coop-active-dot');
+  const discBtn = document.getElementById('btn-coop-disconnect');
+  const hostBtn = document.getElementById('btn-coop-host');
+  const joinBtn = document.getElementById('btn-coop-join');
+
+  if (statusEl) {
+    statusEl.textContent = statusText;
+    statusEl.className = isConnected ? 'text-emerald-600' : 'text-slate-600';
+  }
+  if (dotEl) {
+    if (isConnected) dotEl.classList.remove('hidden');
+    else dotEl.classList.add('hidden');
+  }
+  if (discBtn) {
+    if (isConnected || coopState.peer) discBtn.classList.remove('hidden');
+    else discBtn.classList.add('hidden');
+  }
+  if (hostBtn) hostBtn.disabled = isConnected;
+  if (joinBtn) joinBtn.disabled = isConnected;
+}
+
+function sendCoopMessage(payload) {
+  if (!coopState.conn || !coopState.connected) return;
+  try {
+    coopState.conn.send(payload);
+  } catch (e) {
+    // 送信エラー無視
+  }
+}
+
+function cleanupCoopConnection(silent = false) {
+  if (coopState.conn) {
+    try { coopState.conn.close(); } catch (e) {}
+    coopState.conn = null;
+  }
+  if (coopState.peer) {
+    try { coopState.peer.destroy(); } catch (e) {}
+    coopState.peer = null;
+  }
+  coopState.isHost = false;
+  updateCoopUI('未接続（ソロプレイ中）', false);
+  if (!silent) {
+    showToast('🤝 協力プレイを切断しました');
+  }
+}
+
+function sendFullCoopSync() {
+  const serializedUnits = gameState.placedUnits.map(u => {
+    const wp = screenToWorldPos(u.x, u.y);
+    return {
+      uid: u.uid || `${coopState.myId}_${u.id}`,
+      typeId: u.typeId,
+      wx: wp.wx,
+      wy: wp.wy,
+      level: u.level
+    };
+  });
+  sendCoopMessage({
+    type: 'fullSync',
+    wave: gameState.wave,
+    baseHp: gameState.baseHp,
+    baseMaxHp: gameState.baseMaxHp,
+    gameSpeed: gameState.gameSpeed,
+    units: serializedUnits
+  });
+}
+
+function handleCoopData(data) {
+  if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'placeUnit') {
+    if (!UNIT_TYPES[data.typeId]) return;
+    if (data.uid && gameState.placedUnits.some(u => u.uid === data.uid)) return;
+    const pos = worldToScreenPos(Number(data.wx) || 0, Number(data.wy) || 0);
+    const def = UNIT_TYPES[data.typeId];
+    gameState.placedUnits.push({
+      id: placedUnitIdCounter++,
+      uid: data.uid || `remote_${Date.now()}_${Math.random()}`,
+      ownerPeer: 'partner',
+      typeId: data.typeId,
+      x: pos.x,
+      y: pos.y,
+      level: Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || 1)),
+      cooldown: 0,
+      attackAnim: 0,
+      downTimer: 0,
+      kills: 0,
+      totalDamage: 0
+    });
+    soundEngine.play('place');
+    addEffect('hit', pos.x, pos.y, def.rarityColor, 26);
+    addFloatingText(pos.x, pos.y - 16, `🤝 仲間が配置!`, '#7e22ce');
+    updateTopUI();
+  } else if (data.type === 'upgradeUnit') {
+    const target = gameState.placedUnits.find(u => u.uid === data.uid);
+    if (target) {
+      target.level = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || target.level + 1));
+      soundEngine.play('upgrade');
+      addEffect('hit', target.x, target.y, '#10b981', 30);
+      addFloatingText(target.x, target.y - 20, `🤝 Lv.${target.level} UP!`, '#059669');
+      if (gameState.inspectedUnitId === target.id) refreshInspector();
+    }
+  } else if (data.type === 'removeUnit') {
+    const target = gameState.placedUnits.find(u => u.uid === data.uid);
+    if (target) {
+      if (gameState.inspectedUnitId === target.id) closeInspector();
+      gameState.placedUnits = gameState.placedUnits.filter(u => u.id !== target.id);
+      updateTopUI();
+    }
+  } else if (data.type === 'setSpeed') {
+    const spd = [1, 2, 3].includes(data.speed) ? data.speed : 1;
+    if (gameState.gameSpeed !== spd) {
+      gameState.gameSpeed = spd;
+      document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
+      showToast(`🤝 仲間が速度を ${gameState.gameSpeed}x に変更しました！`);
+    }
+  } else if (data.type === 'detonateBomb') {
+    const bombs = gameState.placedUnits.filter(u => u.typeId === 'bomb');
+    if (bombs.length > 0) {
+      soundEngine.play('explosion');
+      let totalExplosionDamage = 0;
+      for (const bomb of bombs) {
+        const stats = getUnitComputedStats('bomb', bomb.level);
+        totalExplosionDamage += stats.damage;
+        addEffect('aoe', bomb.x, bomb.y, '#ef4444', Math.max(canvasWidth, canvasHeight) * 0.7);
+      }
+      const enemiesSnapshot = [...gameState.enemies];
+      for (const enemy of enemiesSnapshot) {
+        if (enemy.hp > 0) damageEnemy(enemy, totalExplosionDamage, null);
+      }
+      const removedIds = new Set(bombs.map(b => b.id));
+      gameState.placedUnits = gameState.placedUnits.filter(u => !removedIds.has(u.id));
+      if (gameState.inspectedUnitId && removedIds.has(gameState.inspectedUnitId)) closeInspector();
+      updateBombActionButton();
+      updateTopUI();
+      showToast(`🤝 仲間が爆弾卵を起爆！（${totalExplosionDamage.toLocaleString()}ダメージ）`);
+    }
+  } else if (data.type === 'jumpWave') {
+    jumpToWave(data.wave, true);
+  } else if (data.type === 'restartGame') {
+    gameState.isGameOver = false;
+    gameState.baseHp = 200;
+    gameState.baseMaxHp = 200;
+    if (!gameState.infiniteMoney) gameState.money = 250;
+    gameState.placedUnits = [];
+    gameState.traps = [];
+    gameState.enemies = [];
+    gameState.projectiles = [];
+    gameState.effects = [];
+    gameState.floatingTexts = [];
+    document.getElementById('modal-gameover').classList.add('hidden');
+    startWave(1);
+    showToast('🤝 仲間とウェーブ1から再スタート！');
+  } else if (data.type === 'fullSync') {
+    gameState.isGameOver = false;
+    document.getElementById('modal-gameover').classList.add('hidden');
+    gameState.baseMaxHp = Number(data.baseMaxHp) || 200;
+    gameState.baseHp = Number(data.baseHp) || 200;
+    if ([1, 2, 3].includes(data.gameSpeed)) {
+      gameState.gameSpeed = data.gameSpeed;
+      document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
+    }
+    const existingLocal = gameState.placedUnits.map(u => {
+      const wp = screenToWorldPos(u.x, u.y);
+      return {
+        uid: u.uid || `${coopState.myId}_${u.id}`,
+        typeId: u.typeId,
+        wx: wp.wx,
+        wy: wp.wy,
+        level: u.level
+      };
+    });
+
+    gameState.placedUnits = [];
+    gameState.traps = [];
+    gameState.enemies = [];
+    gameState.projectiles = [];
+    closeInspector();
+
+    if (Array.isArray(data.units)) {
+      data.units.forEach(ru => {
+        if (!UNIT_TYPES[ru.typeId]) return;
+        const pos = worldToScreenPos(Number(ru.wx) || 0, Number(ru.wy) || 0);
+        gameState.placedUnits.push({
+          id: placedUnitIdCounter++,
+          uid: ru.uid,
+          ownerPeer: 'partner',
+          typeId: ru.typeId,
+          x: pos.x,
+          y: pos.y,
+          level: Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(ru.level) || 1)),
+          cooldown: 0,
+          attackAnim: 0,
+          downTimer: 0,
+          kills: 0,
+          totalDamage: 0
+        });
+      });
+    }
+
+    const syncWave = Math.max(1, Number(data.wave) || 1);
+    startWave(syncWave);
+    updateTopUI();
+
+    existingLocal.forEach(lu => {
+      if (!gameState.placedUnits.some(u => u.uid === lu.uid)) {
+        const pos = worldToScreenPos(lu.wx, lu.wy);
+        gameState.placedUnits.push({
+          id: placedUnitIdCounter++,
+          uid: lu.uid,
+          ownerPeer: 'self',
+          typeId: lu.typeId,
+          x: pos.x,
+          y: pos.y,
+          level: lu.level,
+          cooldown: 0,
+          attackAnim: 0,
+          downTimer: 0,
+          kills: 0,
+          totalDamage: 0
+        });
+        sendCoopMessage({
+          type: 'placeUnit',
+          uid: lu.uid,
+          typeId: lu.typeId,
+          wx: lu.wx,
+          wy: lu.wy,
+          level: lu.level
+        });
+      }
+    });
+    updateTopUI();
+  }
+}
+
+function setupPeerConnection(conn, isHost) {
+  coopState.conn = conn;
+  conn.on('open', () => {
+    updateCoopUI(`接続完了！（あいことば: ${coopState.roomCode}）`, true);
+    soundEngine.play('gacha');
+    showToast('🤝 協力プレイ接続完了！一緒に防衛しよう！');
+    document.getElementById('modal-coop').classList.add('hidden');
+    if (isHost) {
+      sendFullCoopSync();
+    }
+  });
+
+  conn.on('data', (data) => {
+    handleCoopData(data);
+  });
+
+  conn.on('close', () => {
+    cleanupCoopConnection(false);
+  });
+
+  conn.on('error', () => {
+    cleanupCoopConnection(false);
+  });
+}
+
+function startCoopHost() {
+  if (typeof Peer === 'undefined') {
+    showToast('通信ライブラリの読み込みに失敗しました');
+    return;
+  }
+  const code = document.getElementById('input-coop-code').value.trim();
+  if (!code) {
+    showToast('あいことばを入力してください！');
+    return;
+  }
+
+  cleanupCoopConnection(true);
+  coopState.isHost = true;
+  coopState.roomCode = code;
+  const hostPeerId = makePeerIdFromPassphrase(code);
+  updateCoopUI(`部屋を作成中...（${code}）`, false);
+
+  const peer = new Peer(hostPeerId);
+  coopState.peer = peer;
+
+  peer.on('open', () => {
+    updateCoopUI(`待機中... 相手の参加待ち（${code}）`, false);
+    showToast(`🏠 部屋「${code}」を作成！相手の参加を待っています`);
+  });
+
+  peer.on('connection', (conn) => {
+    if (coopState.conn && coopState.connected) {
+      conn.close();
+      return;
+    }
+    setupPeerConnection(conn, true);
+  });
+
+  peer.on('error', (err) => {
+    if (err && err.type === 'unavailable-id') {
+      showToast('同じあいことばの部屋がすでにあります！「参加する」を押してください');
+    } else {
+      showToast('部屋の通信エラーが発生しました');
+    }
+    cleanupCoopConnection(true);
+  });
+}
+
+function joinCoopRoom() {
+  if (typeof Peer === 'undefined') {
+    showToast('通信ライブラリの読み込みに失敗しました');
+    return;
+  }
+  const code = document.getElementById('input-coop-code').value.trim();
+  if (!code) {
+    showToast('あいことばを入力してください！');
+    return;
+  }
+
+  cleanupCoopConnection(true);
+  coopState.isHost = false;
+  coopState.roomCode = code;
+  const targetHostId = makePeerIdFromPassphrase(code);
+  updateCoopUI(`部屋「${code}」に接続中...`, false);
+
+  const peer = new Peer();
+  coopState.peer = peer;
+
+  peer.on('open', () => {
+    const conn = peer.connect(targetHostId, { reliable: true });
+    setupPeerConnection(conn, false);
+  });
+
+  peer.on('error', (err) => {
+    if (err && err.type === 'peer-unavailable') {
+      showToast(`あいことば「${code}」の部屋が見つかりません！`);
+    } else {
+      showToast('参加中に通信エラーが発生しました');
+    }
+    cleanupCoopConnection(true);
+  });
+}
+
+document.getElementById('btn-open-coop').onclick = () => {
+  closeInspector();
+  document.getElementById('modal-coop').classList.remove('hidden');
+  if (!coopState.connected) {
+    setTimeout(() => document.getElementById('input-coop-code').focus(), 50);
+  }
+};
+document.getElementById('btn-close-coop').onclick = () => {
+  document.getElementById('modal-coop').classList.add('hidden');
+};
+document.getElementById('btn-coop-host').onclick = startCoopHost;
+document.getElementById('btn-coop-join').onclick = joinCoopRoom;
+document.getElementById('btn-coop-disconnect').onclick = () => cleanupCoopConnection(false);
+
+document.getElementById('btn-sound').onclick = () => {
+  soundEngine.enabled = !soundEngine.enabled;
+  const btn = document.getElementById('btn-sound');
+  btn.textContent = soundEngine.enabled ? '🔊' : '🔇';
+  if (soundEngine.enabled) {
+    soundEngine.init();
+    soundEngine.play('place');
+    showToast('効果音: ON');
+  } else {
+    showToast('効果音: OFF');
+  }
+};
+</script>
+</body>
+</html>
