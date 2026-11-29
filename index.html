@@ -3946,25 +3946,39 @@ function sendFullCoopSync() {
   });
   sendCoopMessage({
     type: 'fullSync',
-    wave: gameState.wave,
-    baseHp: gameState.baseHp,
-    baseMaxHp: gameState.baseMaxHp,
+    wave: 1,
+    baseHp: 200,
+    baseMaxHp: 200,
     gameSpeed: gameState.gameSpeed,
     units: serializedUnits
   });
 }
 
-function handleCoopData(data) {
+function resetBattleToWaveOneForCoop() {
+  gameState.isGameOver = false;
+  document.getElementById('modal-gameover').classList.add('hidden');
+  gameState.baseMaxHp = 200;
+  gameState.baseHp = 200;
+  gameState.traps = [];
+  gameState.enemies = [];
+  gameState.projectiles = [];
+  gameState.effects = [];
+  gameState.floatingTexts = [];
+  closeInspector();
+  startWave(1);
+  updateTopUI();
+}
+
+function handleCoopMessage(data) {
   if (!data || typeof data !== 'object') return;
 
   if (data.type === 'placeUnit') {
     if (!UNIT_TYPES[data.typeId]) return;
-    if (data.uid && gameState.placedUnits.some(u => u.uid === data.uid)) return;
+    if (gameState.placedUnits.some(u => u.uid === data.uid)) return;
     const pos = worldToScreenPos(Number(data.wx) || 0, Number(data.wy) || 0);
-    const def = UNIT_TYPES[data.typeId];
     gameState.placedUnits.push({
       id: placedUnitIdCounter++,
-      uid: data.uid || `remote_${Date.now()}_${Math.random()}`,
+      uid: data.uid,
       ownerPeer: 'partner',
       typeId: data.typeId,
       x: pos.x,
@@ -3977,31 +3991,28 @@ function handleCoopData(data) {
       totalDamage: 0
     });
     soundEngine.play('place');
-    addEffect('hit', pos.x, pos.y, def.rarityColor, 26);
-    addFloatingText(pos.x, pos.y - 16, `🤝 仲間が配置!`, '#7e22ce');
+    addEffect('hit', pos.x, pos.y, UNIT_TYPES[data.typeId].rarityColor, 26);
     updateTopUI();
   } else if (data.type === 'upgradeUnit') {
     const target = gameState.placedUnits.find(u => u.uid === data.uid);
     if (target) {
-      target.level = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || target.level + 1));
+      target.level = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || (target.level + 1)));
       soundEngine.play('upgrade');
       addEffect('hit', target.x, target.y, '#10b981', 30);
-      addFloatingText(target.x, target.y - 20, `🤝 Lv.${target.level} UP!`, '#059669');
-      if (gameState.inspectedUnitId === target.id) refreshInspector();
-    }
-  } else if (data.type === 'removeUnit') {
-    const target = gameState.placedUnits.find(u => u.uid === data.uid);
-    if (target) {
-      if (gameState.inspectedUnitId === target.id) closeInspector();
-      gameState.placedUnits = gameState.placedUnits.filter(u => u.id !== target.id);
+      if (gameState.inspectedUnitId === target.id) {
+        refreshInspector();
+      }
       updateTopUI();
     }
-  } else if (data.type === 'setSpeed') {
-    const spd = [1, 2, 3].includes(data.speed) ? data.speed : 1;
-    if (gameState.gameSpeed !== spd) {
-      gameState.gameSpeed = spd;
-      document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
-      showToast(`🤝 仲間が速度を ${gameState.gameSpeed}x に変更しました！`);
+  } else if (data.type === 'removeUnit') {
+    const idx = gameState.placedUnits.findIndex(u => u.uid === data.uid);
+    if (idx !== -1) {
+      const removed = gameState.placedUnits[idx];
+      gameState.placedUnits.splice(idx, 1);
+      if (gameState.inspectedUnitId === removed.id) {
+        closeInspector();
+      }
+      updateTopUI();
     }
   } else if (data.type === 'detonateBomb') {
     const bombs = gameState.placedUnits.filter(u => u.typeId === 'bomb');
@@ -4015,14 +4026,22 @@ function handleCoopData(data) {
       }
       const enemiesSnapshot = [...gameState.enemies];
       for (const enemy of enemiesSnapshot) {
-        if (enemy.hp > 0) damageEnemy(enemy, totalExplosionDamage, null);
+        if (enemy.hp > 0) {
+          damageEnemy(enemy, totalExplosionDamage, null);
+        }
       }
       const removedIds = new Set(bombs.map(b => b.id));
       gameState.placedUnits = gameState.placedUnits.filter(u => !removedIds.has(u.id));
-      if (gameState.inspectedUnitId && removedIds.has(gameState.inspectedUnitId)) closeInspector();
+      if (gameState.inspectedUnitId && removedIds.has(gameState.inspectedUnitId)) {
+        closeInspector();
+      }
       updateBombActionButton();
       updateTopUI();
-      showToast(`🤝 仲間が爆弾卵を起爆！（${totalExplosionDamage.toLocaleString()}ダメージ）`);
+    }
+  } else if (data.type === 'setSpeed') {
+    if ([1, 2, 3].includes(data.speed)) {
+      gameState.gameSpeed = data.speed;
+      document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
     }
   } else if (data.type === 'jumpWave') {
     jumpToWave(data.wave, true);
@@ -4030,21 +4049,23 @@ function handleCoopData(data) {
     gameState.isGameOver = false;
     gameState.baseHp = 200;
     gameState.baseMaxHp = 200;
-    if (!gameState.infiniteMoney) gameState.money = 250;
     gameState.placedUnits = [];
     gameState.traps = [];
     gameState.enemies = [];
     gameState.projectiles = [];
     gameState.effects = [];
     gameState.floatingTexts = [];
+    gameState.selectedSlotIndex = null;
+    document.getElementById('placement-banner').classList.add('hidden');
     document.getElementById('modal-gameover').classList.add('hidden');
+    renderEquipSlots();
     startWave(1);
-    showToast('🤝 仲間とウェーブ1から再スタート！');
+    updateTopUI();
   } else if (data.type === 'fullSync') {
     gameState.isGameOver = false;
     document.getElementById('modal-gameover').classList.add('hidden');
-    gameState.baseMaxHp = Number(data.baseMaxHp) || 200;
-    gameState.baseHp = Number(data.baseHp) || 200;
+    gameState.baseMaxHp = 200;
+    gameState.baseHp = 200;
     if ([1, 2, 3].includes(data.gameSpeed)) {
       gameState.gameSpeed = data.gameSpeed;
       document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
@@ -4064,6 +4085,8 @@ function handleCoopData(data) {
     gameState.traps = [];
     gameState.enemies = [];
     gameState.projectiles = [];
+    gameState.effects = [];
+    gameState.floatingTexts = [];
     closeInspector();
 
     if (Array.isArray(data.units)) {
@@ -4087,8 +4110,7 @@ function handleCoopData(data) {
       });
     }
 
-    const syncWave = Math.max(1, Number(data.wave) || 1);
-    startWave(syncWave);
+    startWave(1);
     updateTopUI();
 
     existingLocal.forEach(lu => {
@@ -4127,100 +4149,77 @@ function setupPeerConnection(conn, isHost) {
   conn.on('open', () => {
     updateCoopUI(`接続完了！（あいことば: ${coopState.roomCode}）`, true);
     soundEngine.play('gacha');
-    showToast('🤝 協力プレイ接続完了！一緒に防衛しよう！');
+    showToast('🤝 協力プレイ接続完了！2人ともウェーブ1からスタート！');
     document.getElementById('modal-coop').classList.add('hidden');
     if (isHost) {
+      resetBattleToWaveOneForCoop();
       sendFullCoopSync();
     }
   });
-
   conn.on('data', (data) => {
-    handleCoopData(data);
+    handleCoopMessage(data);
   });
-
   conn.on('close', () => {
     cleanupCoopConnection(false);
   });
-
   conn.on('error', () => {
     cleanupCoopConnection(false);
   });
 }
 
-function startCoopHost() {
+function startCoopHost(passphrase) {
   if (typeof Peer === 'undefined') {
-    showToast('通信ライブラリの読み込みに失敗しました');
+    showToast('通信ライブラリの読み込みに失敗しました。再読み込みしてください。');
     return;
   }
-  const code = document.getElementById('input-coop-code').value.trim();
-  if (!code) {
-    showToast('あいことばを入力してください！');
-    return;
-  }
-
   cleanupCoopConnection(true);
+  const peerId = makePeerIdFromPassphrase(passphrase);
   coopState.isHost = true;
-  coopState.roomCode = code;
-  const hostPeerId = makePeerIdFromPassphrase(code);
-  updateCoopUI(`部屋を作成中...（${code}）`, false);
+  coopState.roomCode = passphrase;
+  updateCoopUI('部屋を作成中...', false);
 
-  const peer = new Peer(hostPeerId);
+  const peer = new Peer(peerId);
   coopState.peer = peer;
 
   peer.on('open', () => {
-    updateCoopUI(`待機中... 相手の参加待ち（${code}）`, false);
-    showToast(`🏠 部屋「${code}」を作成！相手の参加を待っています`);
+    updateCoopUI(`参加待ち中（あいことば: ${passphrase}）`, false);
+    showToast(`🏠 部屋を作成しました！「${passphrase}」で相手が参加するのを待っています...`);
   });
 
   peer.on('connection', (conn) => {
-    if (coopState.conn && coopState.connected) {
-      conn.close();
-      return;
-    }
     setupPeerConnection(conn, true);
   });
 
   peer.on('error', (err) => {
-    if (err && err.type === 'unavailable-id') {
-      showToast('同じあいことばの部屋がすでにあります！「参加する」を押してください');
-    } else {
-      showToast('部屋の通信エラーが発生しました');
-    }
+    const msg = err && err.type === 'unavailable-id'
+      ? 'その「あいことば」の部屋はすでに使われています。別の言葉にするか「参加する」を押してください！'
+      : '部屋の作成に失敗しました。通信環境を確認してください。';
+    showToast(msg);
     cleanupCoopConnection(true);
   });
 }
 
-function joinCoopRoom() {
+function startCoopJoin(passphrase) {
   if (typeof Peer === 'undefined') {
-    showToast('通信ライブラリの読み込みに失敗しました');
+    showToast('通信ライブラリの読み込みに失敗しました。再読み込みしてください。');
     return;
   }
-  const code = document.getElementById('input-coop-code').value.trim();
-  if (!code) {
-    showToast('あいことばを入力してください！');
-    return;
-  }
-
   cleanupCoopConnection(true);
+  const hostPeerId = makePeerIdFromPassphrase(passphrase);
   coopState.isHost = false;
-  coopState.roomCode = code;
-  const targetHostId = makePeerIdFromPassphrase(code);
-  updateCoopUI(`部屋「${code}」に接続中...`, false);
+  coopState.roomCode = passphrase;
+  updateCoopUI('部屋に接続中...', false);
 
   const peer = new Peer();
   coopState.peer = peer;
 
   peer.on('open', () => {
-    const conn = peer.connect(targetHostId, { reliable: true });
+    const conn = peer.connect(hostPeerId, { reliable: true });
     setupPeerConnection(conn, false);
   });
 
-  peer.on('error', (err) => {
-    if (err && err.type === 'peer-unavailable') {
-      showToast(`あいことば「${code}」の部屋が見つかりません！`);
-    } else {
-      showToast('参加中に通信エラーが発生しました');
-    }
+  peer.on('error', () => {
+    showToast('部屋が見つからないか接続できませんでした。「あいことば」と相手が部屋を作っているか確認してください！');
     cleanupCoopConnection(true);
   });
 }
@@ -4228,28 +4227,39 @@ function joinCoopRoom() {
 document.getElementById('btn-open-coop').onclick = () => {
   closeInspector();
   document.getElementById('modal-coop').classList.remove('hidden');
-  if (!coopState.connected) {
-    setTimeout(() => document.getElementById('input-coop-code').focus(), 50);
-  }
+  setTimeout(() => document.getElementById('input-coop-code').focus(), 50);
 };
+
 document.getElementById('btn-close-coop').onclick = () => {
   document.getElementById('modal-coop').classList.add('hidden');
 };
-document.getElementById('btn-coop-host').onclick = startCoopHost;
-document.getElementById('btn-coop-join').onclick = joinCoopRoom;
-document.getElementById('btn-coop-disconnect').onclick = () => cleanupCoopConnection(false);
+
+document.getElementById('btn-coop-host').onclick = () => {
+  const code = document.getElementById('input-coop-code').value.trim();
+  if (!code) {
+    showToast('「あいことば」を入力してください！');
+    return;
+  }
+  startCoopHost(code);
+};
+
+document.getElementById('btn-coop-join').onclick = () => {
+  const code = document.getElementById('input-coop-code').value.trim();
+  if (!code) {
+    showToast('「あいことば」を入力してください！');
+    return;
+  }
+  startCoopJoin(code);
+};
+
+document.getElementById('btn-coop-disconnect').onclick = () => {
+  cleanupCoopConnection(false);
+};
 
 document.getElementById('btn-sound').onclick = () => {
   soundEngine.enabled = !soundEngine.enabled;
-  const btn = document.getElementById('btn-sound');
-  btn.textContent = soundEngine.enabled ? '🔊' : '🔇';
-  if (soundEngine.enabled) {
-    soundEngine.init();
-    soundEngine.play('place');
-    showToast('効果音: ON');
-  } else {
-    showToast('効果音: OFF');
-  }
+  document.getElementById('btn-sound').textContent = soundEngine.enabled ? '🔊' : '🔇';
+  showToast(soundEngine.enabled ? '効果音: ON' : '効果音: OFF');
 };
 </script>
 </body>
