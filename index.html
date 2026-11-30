@@ -2880,7 +2880,7 @@ function renderGame(time) {
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2;
       ctx.fillStyle = '#1e1b4b';
-      c.beginPath();
+      ctx.beginPath();
       ctx.ellipse(0, 5, 14, 4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
@@ -4712,24 +4712,31 @@ function renderTradeRoomUI() {
   const headerIcon = document.getElementById('trade-header-icon');
   if (headerIcon) {
     const hctx = headerIcon.getContext('2d');
-    hctx.clearRect(0, 0, 26, 26);
-    drawUnitCharacter(hctx, 'normal', 13, 14, 9, 0);
+    if (hctx) {
+      hctx.clearRect(0, 0, headerIcon.width, headerIcon.height);
+      drawUnitCharacter(hctx, 'normal', headerIcon.width * 0.5, headerIcon.height * 0.54, headerIcon.width * 0.34, 0);
+    }
   }
   const centerIcon = document.getElementById('trade-center-icon');
   if (centerIcon) {
     const cctx = centerIcon.getContext('2d');
-    cctx.clearRect(0, 0, 44, 44);
-    drawTradeExchangeBadge(cctx, 22, 22, 13);
+    if (cctx) {
+      cctx.clearRect(0, 0, centerIcon.width, centerIcon.height);
+      drawTradeExchangeBadge(cctx, centerIcon.width * 0.5, centerIcon.height * 0.5, centerIcon.width * 0.3);
+    }
   }
 
-  const searchQuery = (document.getElementById('input-trade-search').value || '').trim().toLowerCase();
+  const searchInput = document.getElementById('input-trade-search');
+  const searchQuery = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
   const invGrid = document.getElementById('trade-inv-grid');
+  if (!invGrid) return;
   invGrid.innerHTML = '';
 
   UNIT_ORDER.forEach(typeId => {
     const owned = gameState.ownedUnits[typeId];
     if (!owned || owned.count <= 0) return;
     const def = UNIT_TYPES[typeId];
+    if (!def) return;
     if (searchQuery && !def.name.toLowerCase().includes(searchQuery) && !def.rarity.toLowerCase().includes(searchQuery)) {
       return;
     }
@@ -4747,9 +4754,13 @@ function renderTradeRoomUI() {
     cell.style.borderColor = def.rarityColor;
 
     const c = document.createElement('canvas');
-    c.width = 42;
-    c.height = 42;
-    drawUnitCharacter(c.getContext('2d'), typeId, 21, 22, 14, 0);
+    c.width = 44;
+    c.height = 44;
+    c.className = 'w-9 h-9 sm:w-10 sm:h-10 block pointer-events-none';
+    const cctx = c.getContext('2d');
+    if (cctx) {
+      drawUnitCharacter(cctx, typeId, 22, 23, 14, 0);
+    }
     cell.appendChild(c);
 
     const badge = document.createElement('span');
@@ -4790,6 +4801,7 @@ function renderTradeRoomUI() {
   });
 
   const myBox = document.getElementById('trade-my-offer-box');
+  if (!myBox) return;
   myBox.innerHTML = '';
   tradeState.myOffer.forEach((item, idx) => {
     const def = UNIT_TYPES[item.typeId];
@@ -4801,9 +4813,13 @@ function renderTradeRoomUI() {
     card.style.borderColor = def.rarityColor;
 
     const c = document.createElement('canvas');
-    c.width = 46;
-    c.height = 46;
-    drawUnitCharacter(c.getContext('2d'), item.typeId, 23, 24, 15, 0);
+    c.width = 48;
+    c.height = 48;
+    c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
+    const cctx = c.getContext('2d');
+    if (cctx) {
+      drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
+    }
     card.appendChild(c);
 
     const lbl = document.createElement('span');
@@ -4826,6 +4842,7 @@ function renderTradeRoomUI() {
   });
 
   const partnerBox = document.getElementById('trade-partner-offer-box');
+  if (!partnerBox) return;
   partnerBox.innerHTML = '';
   tradeState.partnerOffer.forEach(item => {
     const def = UNIT_TYPES[item.typeId];
@@ -4835,9 +4852,13 @@ function renderTradeRoomUI() {
     card.style.borderColor = def.rarityColor;
 
     const c = document.createElement('canvas');
-    c.width = 46;
-    c.height = 46;
-    drawUnitCharacter(c.getContext('2d'), item.typeId, 23, 24, 15, 0);
+    c.width = 48;
+    c.height = 48;
+    c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
+    const cctx = c.getContext('2d');
+    if (cctx) {
+      drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
+    }
     card.appendChild(c);
 
     const lbl = document.createElement('span');
@@ -4953,8 +4974,9 @@ function openTradeRoomModal() {
   tradeState.completed = false;
   document.getElementById('input-trade-search').value = '';
 
-  renderTradeRoomUI();
   document.getElementById('modal-trade-room').classList.remove('hidden');
+  renderTradeRoomUI();
+  requestAnimationFrame(() => renderTradeRoomUI());
 }
 
 function setupTradeConnection(conn, isHost) {
