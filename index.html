@@ -120,6 +120,9 @@
           <button id="btn-speed" class="sketch-btn bg-sky-200 hover:bg-sky-300 px-2 py-1 font-extrabold text-xs sm:text-sm text-slate-900">
             ⏩ 1x
           </button>
+          <button id="btn-next-wave" class="sketch-btn bg-amber-200 hover:bg-amber-300 px-2 py-1 font-extrabold text-xs sm:text-sm text-slate-900 whitespace-nowrap" title="今の敵を残したまま次のウェーブへ">
+            ⏭️ 次のウェーブ
+          </button>
           <button id="btn-sound" class="sketch-btn bg-white hover:bg-slate-100 px-2 py-1 font-extrabold text-xs sm:text-sm text-slate-900" title="効果音切替">
             🔊
           </button>
@@ -4443,6 +4446,48 @@ document.getElementById('btn-speed').onclick = () => {
   showToast(`ゲーム速度: ${gameState.gameSpeed}x`);
 };
 
+function advanceToNextWaveKeepEnemies(fromRemote = false) {
+  if (gameState.isGameOver) return;
+
+  const nextWave = Math.max(1, Math.floor(gameState.wave) + 1);
+  const nextQueue = buildWaveQueue(nextWave);
+
+  gameState.wave = nextWave;
+  if (nextWave > gameState.bestWave) {
+    gameState.bestWave = nextWave;
+  }
+
+  // 今のウェーブの敵や出現待ちキューをそのまま残し、次のウェーブの敵を追加する
+  const activeCount = gameState.enemies.length;
+  const remainingQueued = gameState.waveQueue.length;
+  gameState.waveQueue = [...gameState.waveQueue, ...nextQueue];
+  gameState.waveTotalEnemies = activeCount + remainingQueued + nextQueue.length;
+  gameState.waveSpawnedCount = activeCount;
+  gameState.waveDefeatedOrPassed = 0;
+  gameState.waveProgress = 0;
+  gameState.spawnTimer = Math.min(gameState.spawnTimer || 0.25, 0.25);
+  gameState.isWaveActive = true;
+
+  updateTopUI();
+  soundEngine.play('place');
+
+  if (!fromRemote && typeof sendCoopMessage === 'function') {
+    sendCoopMessage({
+      type: 'nextWaveKeepEnemies',
+      wave: gameState.wave,
+      queue: [...gameState.waveQueue],
+      totalEnemies: gameState.waveTotalEnemies,
+      spawnedCount: gameState.waveSpawnedCount
+    });
+  }
+
+  showToast(`⏭️ ウェーブ ${nextWave} へ進行！（今の敵はそのまま）`);
+}
+
+document.getElementById('btn-next-wave').onclick = () => {
+  advanceToNextWaveKeepEnemies(false);
+};
+
 // ==========================================
 // 協力プレイ（PeerJS WebRTC P2P通信）
 // ==========================================
@@ -4772,6 +4817,25 @@ function handleCoopMessage(data) {
     }
   } else if (data.type === 'jumpWave') {
     jumpToWave(data.wave, true);
+  } else if (data.type === 'nextWaveKeepEnemies') {
+    const targetWave = Math.max(1, Math.floor(Number(data.wave) || (gameState.wave + 1)));
+    gameState.wave = targetWave;
+    if (targetWave > gameState.bestWave) {
+      gameState.bestWave = targetWave;
+    }
+    if (Array.isArray(data.queue)) {
+      gameState.waveQueue = data.queue.filter(id => ENEMY_TYPES[id]);
+    }
+    gameState.waveTotalEnemies = Number.isFinite(Number(data.totalEnemies))
+      ? Number(data.totalEnemies)
+      : (gameState.enemies.length + gameState.waveQueue.length);
+    gameState.waveSpawnedCount = Number.isFinite(Number(data.spawnedCount))
+      ? Number(data.spawnedCount)
+      : gameState.enemies.length;
+    gameState.waveDefeatedOrPassed = 0;
+    gameState.waveProgress = 0;
+    gameState.isWaveActive = true;
+    updateTopUI();
   } else if (data.type === 'restartGame') {
     gameState.isGameOver = false;
     gameState.baseHp = 200;
