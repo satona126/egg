@@ -135,7 +135,7 @@
         </div>
       </div>
 
-      <!-- 右上：ガチャボタン -->
+      <!-- 右上：ガチャボタン＆爆弾爆発ボタン -->
       <div class="flex flex-col items-end gap-1.5 pointer-events-auto shrink-0">
         <button id="btn-gacha" class="sketch-btn bg-gradient-to-b from-pink-400 to-rose-500 hover:from-pink-500 hover:to-rose-600 px-2.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1 sm:gap-1.5 font-extrabold text-xs sm:text-base text-white">
           <span class="text-base sm:text-lg">🥚</span>
@@ -144,11 +144,22 @@
         <div class="bg-white/90 border-2 border-slate-700 rounded-xl px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-rose-600 shadow-sm whitespace-nowrap">
           1回 100円
         </div>
+        <div id="bomb-action-wrap" class="hidden">
+          <button id="btn-detonate-bomb" class="sketch-btn bg-rose-600 hover:bg-rose-700 px-2.5 py-1.5 font-extrabold text-xs sm:text-sm text-white flex items-center gap-1 animate-pulse">
+            <span>💣</span>
+            <span>爆発</span>
+            <span id="bomb-count-badge" class="bg-white text-rose-700 text-[10px] px-1.5 py-0.2 rounded-full">1</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- 画面左下：保存ボタンの上にロードボタン、保存ボタンの下に協力ボタン、さらに下に取引ボタン -->
     <div class="fixed bottom-24 sm:bottom-28 left-2 sm:left-3 flex flex-col gap-1.5 z-20 pointer-events-auto">
+      <button id="btn-coop-comment" class="hidden sketch-btn bg-amber-200 hover:bg-amber-300 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
+        <span>💬</span>
+        <span>コメント</span>
+      </button>
       <button id="btn-open-load" class="sketch-btn bg-sky-300 hover:bg-sky-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
         <span>📂</span>
         <span>ロード</span>
@@ -169,13 +180,8 @@
       </button>
     </div>
 
-    <!-- 画面右下：爆弾卵配置中に出現する爆発ボタン -->
-    <div id="bomb-action-wrap" class="hidden fixed bottom-24 sm:bottom-28 right-2 sm:right-3 z-20 pointer-events-auto animate-pop">
-      <button id="btn-detonate-bomb" class="sketch-btn bg-gradient-to-b from-red-500 to-rose-700 hover:from-red-600 hover:to-rose-800 px-4 py-2.5 text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5 shadow-xl">
-        <span class="text-xl">💣</span>
-        <span>爆発！(<span id="bomb-count-badge">1</span>)</span>
-      </button>
-    </div>
+    <!-- 協力プレイ用コメント表示エリア（3秒間表示） -->
+    <div id="coop-comment-feed" class="hidden fixed top-28 sm:top-32 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-1.5 max-w-[90vw]"></div>
 
     <!-- 配置選択中のガイド表示 -->
     <div id="placement-banner" class="hidden absolute top-28 left-1/2 -translate-x-1/2 bg-slate-900/85 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg pointer-events-none z-10 flex items-center gap-2">
@@ -341,6 +347,25 @@
         </div>
         <button id="btn-coop-disconnect" class="hidden w-full sketch-btn bg-rose-300 hover:bg-rose-400 py-2 text-xs sm:text-sm font-extrabold text-slate-900">
           🔌 協力プレイを切断する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：協力プレイコメント入力 -->
+  <div id="modal-coop-comment" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-sm flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3 bg-amber-200 border-b-3 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">💬</span>
+          <h2 class="font-extrabold text-base sm:text-lg text-slate-900">コメントを送る</h2>
+        </div>
+        <button id="btn-close-coop-comment" class="sketch-btn bg-white px-2.5 py-1 font-extrabold text-xs">閉じる</button>
+      </div>
+      <div class="p-3.5 space-y-3">
+        <input id="input-coop-comment" type="text" maxlength="60" placeholder="コメントを入力..." class="w-full px-3 py-2 rounded-xl border-2 border-slate-700 bg-white font-extrabold text-sm text-slate-900 focus:outline-none focus:border-amber-500">
+        <button id="btn-send-coop-comment" class="w-full sketch-btn bg-amber-300 hover:bg-amber-400 py-2 text-sm sm:text-base font-extrabold text-slate-900">
+          送信する
         </button>
       </div>
     </div>
@@ -1253,7 +1278,6 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const isMobile = canvasWidth < 640;
-  // スマホでもPCと全く同じ形・比率・サイズになるようワールド座標系を適用
   const safeTop = isMobile ? 108 : 96;
   const safeBottom = isMobile ? 124 : 112;
   const availW = Math.max(220, canvasWidth - 16);
@@ -3152,7 +3176,6 @@ function renderEquipSlots() {
 
     if (typeId) {
       const def = UNIT_TYPES[typeId];
-      const owned = gameState.ownedUnits[typeId] || { count: 1, startLevel: 1 };
       const miniCanvas = document.createElement('canvas');
       miniCanvas.width = 34;
       miniCanvas.height = 34;
@@ -4432,6 +4455,25 @@ const coopState = {
   myId: Math.random().toString(36).slice(2, 8)
 };
 
+function sendCoopMessage(payload) {
+  if (!coopState.conn || !coopState.connected) return;
+  try {
+    coopState.conn.send(payload);
+  } catch (e) {}
+}
+
+function sendCoopWaveSync() {
+  if (!coopState.connected) return;
+  sendCoopMessage({
+    type: 'syncWave',
+    wave: gameState.wave,
+    queue: [...gameState.waveQueue],
+    totalEnemies: gameState.waveTotalEnemies,
+    spawnedCount: gameState.waveSpawnedCount,
+    defeatedOrPassed: gameState.waveDefeatedOrPassed
+  });
+}
+
 function screenToWorldPos(sx, sy) {
   const scale = gameState.worldScale || 1;
   return {
@@ -4466,6 +4508,7 @@ function updateCoopUI(statusText, isConnected = false) {
   const discBtn = document.getElementById('btn-coop-disconnect');
   const hostBtn = document.getElementById('btn-coop-host');
   const joinBtn = document.getElementById('btn-coop-join');
+  const commentBtn = document.getElementById('btn-coop-comment');
 
   if (statusEl) {
     statusEl.textContent = statusText;
@@ -4479,30 +4522,75 @@ function updateCoopUI(statusText, isConnected = false) {
     if (isConnected || coopState.peer) discBtn.classList.remove('hidden');
     else discBtn.classList.add('hidden');
   }
+  if (commentBtn) {
+    if (isConnected) commentBtn.classList.remove('hidden');
+    else commentBtn.classList.add('hidden');
+  }
   if (hostBtn) hostBtn.disabled = isConnected;
   if (joinBtn) joinBtn.disabled = isConnected;
-}
 
-function sendCoopMessage(payload) {
-  if (!coopState.conn || !coopState.connected) return;
-  try {
-    coopState.conn.send(payload);
-  } catch (e) {
-    // 送信エラー無視
+  if (!isConnected) {
+    const commentModal = document.getElementById('modal-coop-comment');
+    if (commentModal) commentModal.classList.add('hidden');
   }
 }
 
-function sendCoopWaveSync() {
-  if (!coopState.connected) return;
+function displayCoopCommentBubble(text, senderLabel) {
+  const feed = document.getElementById('coop-comment-feed');
+  if (!feed) return;
+  feed.classList.remove('hidden');
+
+  const bubble = document.createElement('div');
+  bubble.className = 'sketch-box px-3.5 py-2 bg-white/95 text-slate-900 font-extrabold text-xs sm:text-sm animate-pop shadow-lg flex items-center gap-1.5';
+  bubble.innerHTML = `<span class="text-purple-600">${senderLabel}:</span><span>${text}</span>`;
+  feed.appendChild(bubble);
+
+  setTimeout(() => {
+    bubble.remove();
+    if (feed.children.length === 0) {
+      feed.classList.add('hidden');
+    }
+  }, 3000);
+}
+
+function submitCoopComment() {
+  if (!coopState.connected) {
+    showToast('協力プレイ接続中のみコメントできます');
+    return;
+  }
+  const input = document.getElementById('input-coop-comment');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  document.getElementById('modal-coop-comment').classList.add('hidden');
+
+  displayCoopCommentBubble(text, '自分');
   sendCoopMessage({
-    type: 'syncWave',
-    wave: gameState.wave,
-    queue: [...gameState.waveQueue],
-    totalEnemies: gameState.waveTotalEnemies,
-    spawnedCount: gameState.waveSpawnedCount,
-    defeatedOrPassed: gameState.waveDefeatedOrPassed
+    type: 'coopComment',
+    text: text
   });
 }
+
+document.getElementById('btn-coop-comment').onclick = () => {
+  if (!coopState.connected) return;
+  document.getElementById('modal-coop-comment').classList.remove('hidden');
+  setTimeout(() => document.getElementById('input-coop-comment').focus(), 50);
+};
+
+document.getElementById('btn-close-coop-comment').onclick = () => {
+  document.getElementById('modal-coop-comment').classList.add('hidden');
+};
+
+document.getElementById('btn-send-coop-comment').onclick = submitCoopComment;
+
+document.getElementById('input-coop-comment').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitCoopComment();
+  }
+});
 
 function sendCoopSpawnSync(enemyTypeId) {
   if (!coopState.connected) return;
@@ -4573,7 +4661,11 @@ function resetBattleToWaveOneForCoop() {
 function handleCoopMessage(data) {
   if (!data || typeof data !== 'object') return;
 
-  if (data.type === 'placeUnit') {
+  if (data.type === 'coopComment') {
+    if (typeof data.text === 'string' && data.text.trim()) {
+      displayCoopCommentBubble(data.text.trim(), '相手');
+    }
+  } else if (data.type === 'placeUnit') {
     if (!UNIT_TYPES[data.typeId]) return;
     if (gameState.placedUnits.some(u => u.uid === data.uid)) return;
     const pos = worldToScreenPos(Number(data.wx) || 0, Number(data.wy) || 0);
@@ -5357,12 +5449,8 @@ function beginTradePairingWithCode(code) {
     bindTradeDataChannel(incomingConn);
   });
 
-  hostPeer.on('error', (err) => {
-    if (err && err.type === 'unavailable-id') {
-      tryConnectAsGuest();
-    } else {
-      tryConnectAsGuest();
-    }
+  hostPeer.on('error', () => {
+    tryConnectAsGuest();
   });
 }
 
