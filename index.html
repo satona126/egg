@@ -492,6 +492,27 @@
           </button>
         </div>
 
+        <!-- 商品1.5：卵ダメージ2倍（5,000円 / 5分間） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-rose-50 to-amber-50 flex items-center gap-3 shadow-xs">
+          <div class="w-14 h-14 rounded-2xl bg-rose-200 border-2 border-rose-500 flex items-center justify-center text-3xl shrink-0">
+            ⚔️🔥
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">5分間有効</span>
+              <span id="shop-dmg-boost-timer" class="text-xs font-extrabold text-slate-400">未発動</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">卵ダメージ2倍</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              5分間、全ての卵のダメージが2倍になります！
+            </p>
+          </div>
+          <button id="btn-buy-dmg-boost" class="sketch-btn bg-rose-400 hover:bg-rose-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-white shrink-0 flex flex-col items-center">
+            <span>購入する</span>
+            <span class="text-[11px] text-rose-100">💰 5,000円</span>
+          </button>
+        </div>
+
         <!-- 商品2：帽子卵（3,500円 / 設置1,000円） -->
         <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-indigo-50 to-sky-50 flex items-center gap-3 shadow-xs">
           <canvas id="shop-hat-icon" width="56" height="56" class="rounded-2xl bg-white border-2 border-indigo-400 shrink-0"></canvas>
@@ -603,8 +624,8 @@
             </div>
             <h3 class="font-extrabold text-base text-slate-900 mt-0.5">エスパー卵</h3>
             <p class="text-[11px] font-bold text-slate-600 mt-0.5">
-              置くのに900円 / MAX: ダメージ200・範囲10・スピード1秒<br>
-              <span class="text-purple-700">🔮 超能力で攻撃した敵を後ろへ強く押し戻す！</span>
+              置くのに900円 / MAX: ダメージ200・範囲10・スピード2秒<br>
+              <span class="text-purple-700">🔮 超能力で攻撃した敵を後ろへ押し戻す！</span>
             </p>
           </div>
           <button id="btn-buy-esper" class="sketch-btn bg-purple-400 hover:bg-purple-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-white shrink-0 flex flex-col items-center">
@@ -1015,13 +1036,13 @@ const UNIT_TYPES = {
     cost: 900,
     maxDamage: 200,
     maxRange: 10,
-    maxSpeed: 1.0,
+    maxSpeed: 2.0,
     lv1Damage: 100,
     lv1Range: 7.5,
-    lv1Speed: 1.6,
+    lv1Speed: 2.6,
     aoe: false,
-    knockbackDist: 126,
-    desc: 'MAX: ダメージ200・範囲10・スピード1秒！攻撃した敵を後ろへ強く押し戻す！'
+    knockbackDist: 75,
+    desc: 'MAX: ダメージ200・範囲10・スピード2秒！攻撃した敵を後ろへ押し戻す！'
   },
   hammer: {
     id: 'hammer',
@@ -1081,6 +1102,18 @@ function isDoubleLuckActive() {
   return Date.now() < gameState.luckBoostEndTime;
 }
 
+function isDoubleDmgActive() {
+  return Date.now() < gameState.dmgBoostEndTime;
+}
+
+function formatRemainingDmgBoostTime() {
+  const remMs = Math.max(0, gameState.dmgBoostEndTime - Date.now());
+  const totalSec = Math.ceil(remMs / 1000);
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${min}分${String(sec).padStart(2, '0')}秒`;
+}
+
 function getActiveGachaRates(isLucky = false) {
   const boosted = isDoubleLuckActive();
   if (isLucky) {
@@ -1118,6 +1151,18 @@ const ENEMY_TYPES = {
     baseDamage: 200,
     empInterval: 10,
     empDownDuration: 2
+  },
+  greenSmile: {
+    id: 'greenSmile',
+    name: '緑のスマイル',
+    hp: 12000000,
+    reward: 120000,
+    speed: 20,
+    radius: 34,
+    color: '#22c55e',
+    baseDamage: 200,
+    orbInterval: 1,
+    orbDownDuration: 1
   }
 };
 
@@ -1143,6 +1188,7 @@ const gameState = {
   selectedSlotIndex: null,
   inspectedUnitId: null,
   luckBoostEndTime: 0,
+  dmgBoostEndTime: 0,
 
   placedUnits: [],
   maxPlacedUnits: 15,
@@ -1889,6 +1935,23 @@ function drawEnemyCharacter(c, enemy, time = 0) {
       c.lineTo(r * 0.32, r * 0.22);
       c.stroke();
       break;
+
+    case 'greenSmile':
+      c.fillStyle = '#f0fdf4';
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#16a34a';
+      c.beginPath();
+      c.arc(-r * 0.32, -r * 0.2, r * 0.13, 0, Math.PI * 2);
+      c.arc(r * 0.32, -r * 0.2, r * 0.13, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(0, r * 0.08, r * 0.48, 0.12 * Math.PI, 0.88 * Math.PI);
+      c.stroke();
+      break;
   }
 
   c.restore();
@@ -2102,7 +2165,9 @@ function getUnitComputedStats(typeId, level = 1) {
   const clampedLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, effectiveLevel));
   const t = (clampedLv - 1) / (MAX_UNIT_LEVEL - 1);
 
-  const damage = Math.round(base.lv1Damage + (base.maxDamage - base.lv1Damage) * t);
+  const baseDamage = Math.round(base.lv1Damage + (base.maxDamage - base.lv1Damage) * t);
+  const dmgMultiplier = isDoubleDmgActive() ? 2 : 1;
+  const damage = base.isFarm ? baseDamage : baseDamage * dmgMultiplier;
   const range = Number((base.lv1Range + (base.maxRange - base.lv1Range) * t).toFixed(1));
   const speed = Number((base.lv1Speed + (base.maxSpeed - base.lv1Speed) * t).toFixed(2));
   const scale = Number.isFinite(gameState.rangeUnitScale) && gameState.rangeUnitScale > 0 ? gameState.rangeUnitScale : 14;
@@ -2305,9 +2370,13 @@ function buildWaveQueue(wave) {
     pushEnemies('megaBlueDemon', Math.min(3, 1 + Math.floor((wave - 110) / 30)));
   }
 
+  if (wave >= 150 && (wave - 150) % 20 === 0) {
+    pushEnemies('greenSmile', Math.min(3, 1 + Math.floor((wave - 150) / 40)));
+  }
+
   const orderMap = {
     magao: 1, smile: 2, nikoniko: 3, sad: 4, iyami: 5,
-    cyan: 6, purple: 7, demon: 8, pink: 9, upside: 10, orange: 11, megaRedSmile: 12, megaBlueDemon: 13
+    cyan: 6, purple: 7, demon: 8, pink: 9, upside: 10, orange: 11, megaRedSmile: 12, megaBlueDemon: 13, greenSmile: 14
   };
   queue.sort((a, b) => orderMap[a] - orderMap[b]);
   return queue;
@@ -2343,6 +2412,7 @@ function spawnEnemy(typeId) {
     segProgress: 0,
     distanceTraveled: 0,
     empTimer: def.empInterval || 0,
+    orbTimer: def.orbInterval || 0,
     stunTimer: 0,
     triggeredTrapIds: new Set()
   });
@@ -2369,6 +2439,10 @@ function gameLoop(timestamp) {
 function updateGame(dt) {
   if (dt <= 0) return;
 
+  if (gameState.dmgBoostEndTime > 0 && !isDoubleDmgActive()) {
+    gameState.dmgBoostEndTime = 0;
+  }
+
   if (gameState.luckBoostEndTime > 0) {
     const shopModal = document.getElementById('modal-shop');
     if (shopModal && !shopModal.classList.contains('hidden')) {
@@ -2385,6 +2459,11 @@ function updateGame(dt) {
           populateGachaRates();
         }
       }
+    }
+  } else if (gameState.dmgBoostEndTime > 0) {
+    const shopModal = document.getElementById('modal-shop');
+    if (shopModal && !shopModal.classList.contains('hidden')) {
+      updateShopUI();
     }
   }
 
@@ -2464,6 +2543,33 @@ function updateGame(dt) {
         for (const u of gameState.placedUnits) {
           u.downTimer = Math.max(u.downTimer || 0, def.empDownDuration || 2);
           addFloatingText(u.x, u.y - 18, '💤ダウン', '#2563eb');
+        }
+      }
+    }
+
+    if (def.orbInterval && gameState.placedUnits.length > 0) {
+      enemy.orbTimer -= dt;
+      if (enemy.orbTimer <= 0) {
+        enemy.orbTimer = def.orbInterval;
+        let nearestUnit = null;
+        let minDist = Infinity;
+        for (const u of gameState.placedUnits) {
+          const d = Math.hypot(u.x - enemy.x, u.y - enemy.y);
+          if (d < minDist) {
+            minDist = d;
+            nearestUnit = u;
+          }
+        }
+        if (nearestUnit) {
+          gameState.projectiles.push({
+            kind: 'greenOrb',
+            x: enemy.x,
+            y: enemy.y,
+            targetUnit: nearestUnit,
+            downDuration: def.orbDownDuration || 1,
+            color: '#22c55e',
+            speed: 360
+          });
         }
       }
     }
@@ -2606,6 +2712,27 @@ function updateGame(dt) {
   for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
     const p = gameState.projectiles[i];
 
+    if (p.kind === 'greenOrb') {
+      const hitUnit = gameState.placedUnits.find(u => u.id === (p.targetUnit && p.targetUnit.id));
+      if (!hitUnit) {
+        gameState.projectiles.splice(i, 1);
+        continue;
+      }
+      const dx = hitUnit.x - p.x;
+      const dy = hitUnit.y - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 14) {
+        hitUnit.downTimer = Math.max(hitUnit.downTimer || 0, p.downDuration || 1);
+        addEffect('hit', hitUnit.x, hitUnit.y, '#22c55e', 22);
+        addFloatingText(hitUnit.x, hitUnit.y - 18, '🟢1秒ダウン!', '#16a34a');
+        gameState.projectiles.splice(i, 1);
+      } else {
+        p.x += (dx / dist) * p.speed * dt;
+        p.y += (dy / dist) * p.speed * dt;
+      }
+      continue;
+    }
+
     if (p.kind === 'hat') {
       const stepX = p.vx * dt;
       const stepY = p.vy * dt;
@@ -2643,7 +2770,7 @@ function updateGame(dt) {
       damageEnemy(hitEnemy, p.damage, p.ownerUnit);
       if (hitEnemy.hp > 0 && p.knockbackDist > 0) {
         pushEnemyBackAlongPath(hitEnemy, p.knockbackDist);
-        addFloatingText(hitEnemy.x, hitEnemy.y - 18, '🔮超押し戻し!', '#9333ea');
+        addFloatingText(hitEnemy.x, hitEnemy.y - 18, '🔮押し戻し!', '#9333ea');
       }
       addEffect('hit', hitEnemy.x, hitEnemy.y, p.color, 16);
       gameState.projectiles.splice(i, 1);
@@ -2876,7 +3003,21 @@ function renderGame(time) {
   }
 
   for (const p of gameState.projectiles) {
-    if (p.kind === 'hat') {
+    if (p.kind === 'greenOrb') {
+      ctx.save();
+      ctx.fillStyle = '#22c55e';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#bbf7d0';
+      ctx.beginPath();
+      ctx.arc(p.x - 2, p.y - 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (p.kind === 'hat') {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rotation);
@@ -3220,7 +3361,7 @@ function refreshInspector() {
         : stats.pierceHat
           ? '🎩貫通投擲'
           : stats.knockbackDist > 0
-            ? '🔮超押し戻し'
+            ? '🔮押し戻し'
             : (stats.aoe ? '範囲すべて' : '単体');
 
     document.getElementById('insp-dmg-next').textContent = nextStats ? (stats.isBuilder ? '' : `→${nextStats.damage.toLocaleString()}`) : '(MAX)';
@@ -3375,7 +3516,7 @@ function renderInventoryModal() {
       <div class="font-extrabold text-sm text-slate-900 mt-0.5">${owned ? def.name : '？？？'}</div>
       ${owned ? `
         <div class="text-[11px] font-bold text-slate-600 mt-0.5">
-          💰${def.cost}円 | ${def.isFarm ? `💰+${stats.damage.toLocaleString()}円/W | 🕶️数で増加` : def.isBomb ? `💥${stats.damage.toLocaleString()} | 🎯マップ全て | 💣手動爆発` : def.isBuilder ? `🎯${stats.range} | ⚡${stats.speed}s | 🚧3秒停止` : `⚔️${stats.damage} | 🎯${stats.range} | ⚡${stats.speed}s ${def.pierceHat ? '🎩貫通' : def.knockbackDist > 0 ? '🔮超押し戻し' : (def.aoe ? '💥範囲' : '')}`}
+          💰${def.cost}円 | ${def.isFarm ? `💰+${stats.damage.toLocaleString()}円/W | 🕶️数で増加` : def.isBomb ? `💥${stats.damage.toLocaleString()} | 🎯マップ全て | 💣手動爆発` : def.isBuilder ? `🎯${stats.range} | ⚡${stats.speed}s | 🚧3秒停止` : `⚔️${stats.damage} | 🎯${stats.range} | ⚡${stats.speed}s ${def.pierceHat ? '🎩貫通' : def.knockbackDist > 0 ? '🔮押し戻し' : (def.aoe ? '💥範囲' : '')}`}
         </div>
         <div class="text-[10px] font-bold text-slate-400">
           MAX時: ${def.isFarm ? `毎W基本${def.maxDamage.toLocaleString()}円 (数で増加)` : def.isBomb ? `攻${def.maxDamage.toLocaleString()} / 範囲マップ全て` : def.isBuilder ? `範${def.maxRange} / ${def.maxSpeed}s / 3秒停止` : `攻${def.maxDamage} / 範${def.maxRange} / ${def.maxSpeed}s`}
@@ -3601,6 +3742,22 @@ function updateShopUI() {
 
   document.getElementById('btn-buy-luck').disabled = !gameState.infiniteMoney && gameState.money < 2000;
 
+  const dmgBoosted = isDoubleDmgActive();
+  const dmgTimerEl = document.getElementById('shop-dmg-boost-timer');
+  if (dmgTimerEl) {
+    if (dmgBoosted) {
+      dmgTimerEl.textContent = `⚔️ 発動中（残り ${formatRemainingDmgBoostTime()}）`;
+      dmgTimerEl.className = 'text-xs font-extrabold text-rose-600';
+    } else {
+      dmgTimerEl.textContent = '未発動';
+      dmgTimerEl.className = 'text-xs font-extrabold text-slate-400';
+    }
+  }
+  const buyDmgBtn = document.getElementById('btn-buy-dmg-boost');
+  if (buyDmgBtn) {
+    buyDmgBtn.disabled = !gameState.infiniteMoney && gameState.money < 5000;
+  }
+
   const hatOwned = gameState.ownedUnits['hat'];
   const hatOwnedEl = document.getElementById('shop-hat-owned');
   const buyHatBtn = document.getElementById('btn-buy-hat');
@@ -3792,6 +3949,25 @@ document.getElementById('btn-buy-luck').onclick = () => {
   populateGachaRates();
 };
 
+document.getElementById('btn-buy-dmg-boost').onclick = () => {
+  if (!gameState.infiniteMoney && gameState.money < 5000) {
+    showToast('お金が足りません！（5,000円必要）');
+    return;
+  }
+  if (!gameState.infiniteMoney) {
+    gameState.money -= 5000;
+  }
+  const base = Math.max(Date.now(), gameState.dmgBoostEndTime);
+  gameState.dmgBoostEndTime = base + 5 * 60 * 1000;
+  soundEngine.play('gacha');
+  showToast('⚔️ 卵ダメージ2倍が5分間発動しました！');
+  updateTopUI();
+  updateShopUI();
+  if (!document.getElementById('unit-inspector').classList.contains('hidden')) {
+    refreshInspector();
+  }
+};
+
 document.getElementById('btn-buy-hat').onclick = () => {
   if (!gameState.infiniteMoney && gameState.money < 3500) {
     showToast('お金が足りません！（3,500円必要）');
@@ -3939,6 +4115,7 @@ function createSaveSnapshot() {
     infiniteMoney: !!gameState.infiniteMoney,
     waveSkipUnlocked: !!gameState.waveSkipUnlocked,
     remainingLuckMs: remainingLuckMs,
+    remainingDmgBoostMs: Math.max(0, gameState.dmgBoostEndTime - Date.now()),
     ownedUnits: JSON.parse(JSON.stringify(gameState.ownedUnits)),
     equippedSlots: [...gameState.equippedSlots],
     placedUnits: gameState.placedUnits.map(u => ({
@@ -3973,6 +4150,7 @@ function applySaveSnapshot(data) {
   gameState.infiniteMoney = !!data.infiniteMoney;
   gameState.waveSkipUnlocked = !!data.waveSkipUnlocked;
   gameState.luckBoostEndTime = data.remainingLuckMs > 0 ? Date.now() + Number(data.remainingLuckMs) : 0;
+  gameState.dmgBoostEndTime = data.remainingDmgBoostMs > 0 ? Date.now() + Number(data.remainingDmgBoostMs) : 0;
 
   gameState.traps = [];
   gameState.enemies = [];
@@ -4536,81 +4714,32 @@ function handleCoopMessage(data) {
 
 function setupPeerConnection(conn, isHost) {
   coopState.conn = conn;
+  coopState.isHost = isHost;
+
   conn.on('open', () => {
-    updateCoopUI(`接続完了！（あいことば: ${coopState.roomCode}）`, true);
-    soundEngine.play('gacha');
-    showToast('🤝 協力プレイ接続完了！2人ともウェーブ1からスタート！');
-    document.getElementById('modal-coop').classList.add('hidden');
+    updateCoopUI(`接続中（合言葉: ${coopState.roomCode}）`, true);
+    resetBattleToWaveOneForCoop();
     if (isHost) {
-      resetBattleToWaveOneForCoop();
+      sendFullCoopSync();
+    } else {
       sendFullCoopSync();
     }
+    document.getElementById('modal-coop').classList.add('hidden');
+    showToast('🤝 2人協力プレイがスタート！（ウェーブ1から開始）');
   });
+
   conn.on('data', (data) => {
     handleCoopMessage(data);
   });
+
   conn.on('close', () => {
-    cleanupCoopConnection(false);
+    updateCoopUI('相手との接続が切れました', false);
+    coopState.conn = null;
+    showToast('🤝 相手との協力通信が切れました');
   });
+
   conn.on('error', () => {
-    cleanupCoopConnection(false);
-  });
-}
-
-function startCoopHost(passphrase) {
-  if (typeof Peer === 'undefined') {
-    showToast('通信ライブラリの読み込みに失敗しました。再読み込みしてください。');
-    return;
-  }
-  cleanupCoopConnection(true);
-  const peerId = makePeerIdFromPassphrase(passphrase);
-  coopState.isHost = true;
-  coopState.roomCode = passphrase;
-  updateCoopUI('部屋を作成中...', false);
-
-  const peer = new Peer(peerId);
-  coopState.peer = peer;
-
-  peer.on('open', () => {
-    updateCoopUI(`参加待ち中（あいことば: ${passphrase}）`, false);
-    showToast(`🏠 部屋を作成しました！「${passphrase}」で相手が参加するのを待っています...`);
-  });
-
-  peer.on('connection', (conn) => {
-    setupPeerConnection(conn, true);
-  });
-
-  peer.on('error', (err) => {
-    const msg = err && err.type === 'unavailable-id'
-      ? 'その「あいことば」の部屋はすでに使われています。別の言葉にするか「参加する」を押してください！'
-      : '部屋の作成に失敗しました。通信環境を確認してください。';
-    showToast(msg);
-    cleanupCoopConnection(true);
-  });
-}
-
-function startCoopJoin(passphrase) {
-  if (typeof Peer === 'undefined') {
-    showToast('通信ライブラリの読み込みに失敗しました。再読み込みしてください。');
-    return;
-  }
-  cleanupCoopConnection(true);
-  const hostPeerId = makePeerIdFromPassphrase(passphrase);
-  coopState.isHost = false;
-  coopState.roomCode = passphrase;
-  updateCoopUI('部屋に接続中...', false);
-
-  const peer = new Peer();
-  coopState.peer = peer;
-
-  peer.on('open', () => {
-    const conn = peer.connect(hostPeerId, { reliable: true });
-    setupPeerConnection(conn, false);
-  });
-
-  peer.on('error', () => {
-    showToast('部屋が見つからないか接続できませんでした。「あいことば」と相手が部屋を作っているか確認してください！');
-    cleanupCoopConnection(true);
+    updateCoopUI('通信エラーが発生しました', false);
   });
 }
 
@@ -4627,19 +4756,70 @@ document.getElementById('btn-close-coop').onclick = () => {
 document.getElementById('btn-coop-host').onclick = () => {
   const code = document.getElementById('input-coop-code').value.trim();
   if (!code) {
-    showToast('「あいことば」を入力してください！');
+    showToast('あいことばを入力してください！');
     return;
   }
-  startCoopHost(code);
+  if (typeof Peer === 'undefined') {
+    showToast('通信ライブラリの読み込みに失敗しました');
+    return;
+  }
+  cleanupCoopConnection(true);
+  coopState.roomCode = code;
+  coopState.isHost = true;
+  const hostId = makePeerIdFromPassphrase(code);
+  updateCoopUI(`「${code}」で部屋を作成中...`, false);
+
+  const peer = new Peer(hostId);
+  coopState.peer = peer;
+
+  peer.on('open', () => {
+    updateCoopUI(`待機中... 相手が「${code}」で参加するのを待っています`, false);
+    showToast(`🏠 合言葉「${code}」の部屋を作りました！`);
+  });
+
+  peer.on('connection', (conn) => {
+    setupPeerConnection(conn, true);
+  });
+
+  peer.on('error', (err) => {
+    if (err && err.type === 'unavailable-id') {
+      updateCoopUI('そのあいことばの部屋は既に存在します（「部屋に参加」を試してください）', false);
+      showToast('既に同じ合言葉の部屋があります！');
+    } else {
+      updateCoopUI('部屋の作成に失敗しました。再試行してください', false);
+      showToast('通信エラーが発生しました');
+    }
+  });
 };
 
 document.getElementById('btn-coop-join').onclick = () => {
   const code = document.getElementById('input-coop-code').value.trim();
   if (!code) {
-    showToast('「あいことば」を入力してください！');
+    showToast('あいことばを入力してください！');
     return;
   }
-  startCoopJoin(code);
+  if (typeof Peer === 'undefined') {
+    showToast('通信ライブラリの読み込みに失敗しました');
+    return;
+  }
+  cleanupCoopConnection(true);
+  coopState.roomCode = code;
+  coopState.isHost = false;
+  const targetHostId = makePeerIdFromPassphrase(code);
+  updateCoopUI(`「${code}」の部屋に接続中...`, false);
+
+  const peer = new Peer();
+  coopState.peer = peer;
+
+  peer.on('open', () => {
+    const conn = peer.connect(targetHostId, { reliable: true });
+    setupPeerConnection(conn, false);
+  });
+
+  peer.on('error', () => {
+    updateCoopUI(`「${code}」の部屋が見つかりません。先に部屋を作ってください`, false);
+    showToast('部屋が見つかりませんでした！');
+  });
 };
 
 document.getElementById('btn-coop-disconnect').onclick = () => {
@@ -4647,40 +4827,61 @@ document.getElementById('btn-coop-disconnect').onclick = () => {
 };
 
 // ==========================================
-// 取引機能（PeerJS WebRTC P2P通信）
+// キャラクター取引システム
 // ==========================================
 const tradeState = {
   peer: null,
   conn: null,
-  isHost: false,
+  role: null,
+  code: '',
   connected: false,
-  roomCode: '',
+  isOpen: false,
   myOffer: [],
   partnerOffer: [],
   myOk: false,
   partnerOk: false,
-  completed: false
+  honeyCountOnMine: 0,
+  honeyCountOnPartner: 0,
+  searchQuery: '',
+  completed: false,
+  syncInterval: null
 };
 
-function makeTradePeerIdFromCode(code) {
+function drawTradeIconsStatic() {
+  const hCanvas = document.getElementById('trade-header-icon');
+  if (hCanvas) {
+    const hctx = hCanvas.getContext('2d');
+    hctx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+    drawUnitCharacter(hctx, 'normal', 13, 14, 9, 0);
+  }
+  const cCanvas = document.getElementById('trade-center-icon');
+  if (cCanvas) {
+    const cctx = cCanvas.getContext('2d');
+    cctx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    drawTradeExchangeBadge(cctx, 22, 22, 14);
+  }
+}
+
+function makeTradePeerId(code, role) {
   const clean = code.trim().toLowerCase();
   let hash = 0;
   for (let i = 0; i < clean.length; i++) {
     hash = ((hash << 5) - hash + clean.charCodeAt(i)) | 0;
   }
   const hex = Math.abs(hash).toString(16);
-  const safeAscii = encodeURIComponent(clean).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 28);
-  return `egg-td-trade-${safeAscii}-${hex}`;
+  const safeAscii = encodeURIComponent(clean).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
+  return `egg-td-trade-${role}-${safeAscii}-${hex}`;
 }
 
-function sendTradeMessage(payload) {
-  if (!tradeState.conn || !tradeState.connected) return;
-  try {
-    tradeState.conn.send(payload);
-  } catch (e) {}
+function clearTradeSyncTimer() {
+  if (tradeState.syncInterval) {
+    clearInterval(tradeState.syncInterval);
+    tradeState.syncInterval = null;
+  }
 }
 
-function cleanupTradeConnection(silent = false, reasonMsg = '') {
+function cleanupTradeConnection() {
+  clearTradeSyncTimer();
   if (tradeState.conn) {
     try { tradeState.conn.close(); } catch (e) {}
     tradeState.conn = null;
@@ -4689,287 +4890,291 @@ function cleanupTradeConnection(silent = false, reasonMsg = '') {
     try { tradeState.peer.destroy(); } catch (e) {}
     tradeState.peer = null;
   }
+  tradeState.role = null;
+  tradeState.code = '';
   tradeState.connected = false;
-  tradeState.isHost = false;
+  tradeState.isOpen = false;
   tradeState.myOffer = [];
   tradeState.partnerOffer = [];
   tradeState.myOk = false;
   tradeState.partnerOk = false;
+  tradeState.honeyCountOnMine = 0;
+  tradeState.honeyCountOnPartner = 0;
   tradeState.completed = false;
 
-  const dotEl = document.getElementById('trade-active-dot');
-  if (dotEl) dotEl.classList.add('hidden');
   const waitBox = document.getElementById('trade-waiting-box');
   if (waitBox) waitBox.classList.add('hidden');
   const startBtn = document.getElementById('btn-start-trade-connect');
   if (startBtn) startBtn.disabled = false;
-
-  document.getElementById('modal-trade-room').classList.add('hidden');
-  if (!silent) {
-    showToast(reasonMsg || '🔄 取引を終了しました');
-  }
+  const dot = document.getElementById('trade-active-dot');
+  if (dot) dot.classList.add('hidden');
 }
 
-function getSelectedCountInMyOffer(typeId) {
-  return tradeState.myOffer.filter(item => item.typeId === typeId).length;
+function sendTradePacket(payload) {
+  if (!tradeState.conn || !tradeState.connected) return;
+  try {
+    tradeState.conn.send(payload);
+  } catch (e) {}
 }
 
-function canOfferHoneyEffect() {
-  return !!(gameState.infiniteMoney || gameState.waveSkipUnlocked || gameState.ownedUnits['hammer']);
+function pushCurrentTradeOfferState() {
+  sendTradePacket({
+    type: 'offerUpdate',
+    offer: [...tradeState.myOffer],
+    honeyCount: tradeState.honeyCountOnMine,
+    ok: tradeState.myOk
+  });
+}
+
+function openTradeRoomModal() {
+  if (tradeState.isOpen) return;
+  tradeState.isOpen = true;
+  tradeState.completed = false;
+  tradeState.myOffer = [];
+  tradeState.partnerOffer = [];
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  tradeState.honeyCountOnMine = 0;
+  tradeState.honeyCountOnPartner = 0;
+  tradeState.searchQuery = '';
+
+  const waitBox = document.getElementById('trade-waiting-box');
+  if (waitBox) waitBox.classList.add('hidden');
+  const startBtn = document.getElementById('btn-start-trade-connect');
+  if (startBtn) startBtn.disabled = false;
+  const dot = document.getElementById('trade-active-dot');
+  if (dot) dot.classList.remove('hidden');
+
+  const searchInput = document.getElementById('input-trade-search');
+  if (searchInput) searchInput.value = '';
+
+  document.getElementById('modal-trade-connect').classList.add('hidden');
+  document.getElementById('modal-trade-room').classList.remove('hidden');
+  drawTradeIconsStatic();
+  renderTradeRoomUI();
+  pushCurrentTradeOfferState();
+}
+
+function getAvailableTradeStockForUnit(typeId) {
+  const owned = gameState.ownedUnits[typeId];
+  if (!owned || owned.count <= 0) return 0;
+  const offeredCount = tradeState.myOffer.filter(id => id === typeId).length;
+  return Math.max(0, owned.count - offeredCount);
 }
 
 function renderTradeRoomUI() {
-  const headerIcon = document.getElementById('trade-header-icon');
-  if (headerIcon) {
-    const hctx = headerIcon.getContext('2d');
-    if (hctx) {
-      hctx.clearRect(0, 0, headerIcon.width, headerIcon.height);
-      drawUnitCharacter(hctx, 'normal', headerIcon.width * 0.5, headerIcon.height * 0.54, headerIcon.width * 0.34, 0);
-    }
-  }
-  const centerIcon = document.getElementById('trade-center-icon');
-  if (centerIcon) {
-    const cctx = centerIcon.getContext('2d');
-    if (cctx) {
-      cctx.clearRect(0, 0, centerIcon.width, centerIcon.height);
-      drawTradeExchangeBadge(cctx, centerIcon.width * 0.5, centerIcon.height * 0.5, centerIcon.width * 0.3);
-    }
-  }
-
-  const searchInput = document.getElementById('input-trade-search');
-  const searchQuery = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
-  const invGrid = document.getElementById('trade-inv-grid');
-  if (!invGrid) return;
-  invGrid.innerHTML = '';
-
-  UNIT_ORDER.forEach(typeId => {
-    const owned = gameState.ownedUnits[typeId];
-    if (!owned || owned.count <= 0) return;
-    const def = UNIT_TYPES[typeId];
-    if (!def) return;
-    if (searchQuery && !def.name.toLowerCase().includes(searchQuery) && !def.rarity.toLowerCase().includes(searchQuery)) {
-      return;
-    }
-
-    const offeredCnt = getSelectedCountInMyOffer(typeId);
-    const remainingCnt = Math.max(0, owned.count - offeredCnt);
-
-    const cell = document.createElement('button');
-    cell.type = 'button';
-    cell.className = `relative aspect-square rounded-xl border-2 flex flex-col items-center justify-center p-1 transition-all ${
-      remainingCnt > 0
-        ? 'bg-white hover:scale-105 cursor-pointer shadow-xs'
-        : 'bg-slate-100 opacity-50 cursor-not-allowed'
-    }`;
-    cell.style.borderColor = def.rarityColor;
-
-    const c = document.createElement('canvas');
-    c.width = 44;
-    c.height = 44;
-    c.className = 'w-9 h-9 sm:w-10 sm:h-10 block pointer-events-none';
-    const cctx = c.getContext('2d');
-    if (cctx) {
-      drawUnitCharacter(cctx, typeId, 22, 23, 14, 0);
-    }
-    cell.appendChild(c);
-
-    const badge = document.createElement('span');
-    badge.className = 'absolute top-0.5 right-0.5 text-[9px] font-extrabold px-1 rounded bg-slate-800 text-white leading-tight';
-    badge.textContent = `x${remainingCnt}`;
-    cell.appendChild(badge);
-
-    if (offeredCnt > 0) {
-      const check = document.createElement('span');
-      check.className = 'absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold flex items-center justify-center';
-      check.textContent = '✓';
-      cell.appendChild(check);
-    }
-
-    cell.onclick = () => {
-      if (remainingCnt <= 0) {
-        showToast('これ以上選択できません');
-        return;
-      }
-      if (tradeState.myOffer.length >= 9) {
-        showToast('一度に取引できるのは最大9体までです！');
-        return;
-      }
-      tradeState.myOffer.push({
-        typeId: typeId,
-        startLevel: owned.startLevel || 1
-      });
-      tradeState.myOk = false;
-      tradeState.partnerOk = false;
-      sendTradeMessage({
-        type: 'offerUpdate',
-        offer: tradeState.myOffer
-      });
-      renderTradeRoomUI();
-    };
-
-    invGrid.appendChild(cell);
-  });
-
-  const myBox = document.getElementById('trade-my-offer-box');
-  if (!myBox) return;
-  myBox.innerHTML = '';
-  tradeState.myOffer.forEach((item, idx) => {
-    const isHoneyEffect = !!item.honeyEffect;
-    const def = UNIT_TYPES[item.typeId] || UNIT_TYPES.normal;
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.title = 'タップで外す';
-    card.className = `aspect-square rounded-xl border-2 ${isHoneyEffect ? 'border-amber-500 bg-amber-50' : 'bg-white'} hover:bg-rose-50 flex flex-col items-center justify-center p-1 relative shadow-xs`;
-    if (!isHoneyEffect) card.style.borderColor = def.rarityColor;
-
-    if (isHoneyEffect) {
-      const pEmoji = document.createElement('span');
-      pEmoji.className = 'text-2xl sm:text-3xl leading-none pointer-events-none';
-      pEmoji.textContent = '✏️';
-      card.appendChild(pEmoji);
-    } else {
-      const c = document.createElement('canvas');
-      c.width = 48;
-      c.height = 48;
-      c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
-      const cctx = c.getContext('2d');
-      if (cctx) {
-        drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
-      }
-      card.appendChild(c);
-    }
-
-    const lbl = document.createElement('span');
-    lbl.className = 'text-[9px] font-extrabold text-slate-800 truncate max-w-full';
-    lbl.textContent = isHoneyEffect ? '✏️' : def.name.replace('卵', '');
-    card.appendChild(lbl);
-
-    card.onclick = () => {
-      tradeState.myOffer.splice(idx, 1);
-      tradeState.myOk = false;
-      tradeState.partnerOk = false;
-      sendTradeMessage({
-        type: 'offerUpdate',
-        offer: tradeState.myOffer
-      });
-      renderTradeRoomUI();
-    };
-
-    myBox.appendChild(card);
-  });
-
-  const partnerBox = document.getElementById('trade-partner-offer-box');
-  if (!partnerBox) return;
-  partnerBox.innerHTML = '';
-  tradeState.partnerOffer.forEach(item => {
-    const isHoneyEffect = !!item.honeyEffect;
-    const def = UNIT_TYPES[item.typeId] || UNIT_TYPES.normal;
-    const card = document.createElement('div');
-    card.className = `aspect-square rounded-xl border-2 ${isHoneyEffect ? 'border-amber-500 bg-amber-50' : 'bg-white'} flex flex-col items-center justify-center p-1 relative shadow-xs`;
-    if (!isHoneyEffect) card.style.borderColor = def.rarityColor;
-
-    if (isHoneyEffect) {
-      const pEmoji = document.createElement('span');
-      pEmoji.className = 'text-2xl sm:text-3xl leading-none pointer-events-none';
-      pEmoji.textContent = '✏️';
-      card.appendChild(pEmoji);
-    } else {
-      const c = document.createElement('canvas');
-      c.width = 48;
-      c.height = 48;
-      c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
-      const cctx = c.getContext('2d');
-      if (cctx) {
-        drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
-      }
-      card.appendChild(c);
-    }
-
-    const lbl = document.createElement('span');
-    lbl.className = 'text-[9px] font-extrabold text-slate-800 truncate max-w-full';
-    lbl.textContent = isHoneyEffect ? '✏️' : def.name.replace('卵', '');
-    card.appendChild(lbl);
-
-    partnerBox.appendChild(card);
-  });
-
   const honeyBtn = document.getElementById('btn-trade-honey-btn');
   if (honeyBtn) {
-    if (canOfferHoneyEffect()) {
-      honeyBtn.classList.remove('hidden');
-      const hasHoneyInOffer = tradeState.myOffer.some(item => item.honeyEffect);
-      honeyBtn.className = hasHoneyInOffer
-        ? 'sketch-btn bg-amber-400 ring-4 ring-amber-300 px-3.5 py-2 sm:py-2.5 text-base sm:text-xl font-extrabold text-slate-900'
-        : 'sketch-btn bg-amber-300 hover:bg-amber-400 px-3.5 py-2 sm:py-2.5 text-base sm:text-xl font-extrabold text-slate-900';
-    } else {
-      honeyBtn.classList.add('hidden');
+    if (gameState.infiniteMoney) honeyBtn.classList.remove('hidden');
+    else honeyBtn.classList.add('hidden');
+  }
+
+  const invGrid = document.getElementById('trade-inv-grid');
+  if (invGrid) {
+    invGrid.innerHTML = '';
+    const q = (tradeState.searchQuery || '').trim().toLowerCase();
+
+    UNIT_ORDER.forEach(typeId => {
+      const owned = gameState.ownedUnits[typeId];
+      if (!owned || owned.count <= 0) return;
+      const def = UNIT_TYPES[typeId];
+      if (q && !def.name.toLowerCase().includes(q) && !def.rarity.toLowerCase().includes(q) && !typeId.toLowerCase().includes(q)) {
+        return;
+      }
+
+      const avail = getAvailableTradeStockForUnit(typeId);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.disabled = avail <= 0;
+      tile.className = `relative aspect-square rounded-xl border-2 flex flex-col items-center justify-center p-1 transition-all ${
+        avail > 0
+          ? 'border-slate-300 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 cursor-pointer active:scale-95'
+          : 'border-slate-200 bg-slate-100 opacity-40 cursor-not-allowed'
+      }`;
+      tile.title = `${def.name}（残り ${avail}体）`;
+
+      const c = document.createElement('canvas');
+      c.width = 40;
+      c.height = 40;
+      c.className = 'w-8 h-8 sm:w-9 sm:h-9';
+      drawUnitCharacter(c.getContext('2d'), typeId, 20, 22, 13, 0);
+      tile.appendChild(c);
+
+      const cntBadge = document.createElement('span');
+      cntBadge.className = 'absolute bottom-0.5 right-1 text-[10px] font-extrabold text-slate-800 bg-white/90 px-1 rounded';
+      cntBadge.textContent = avail > 1 ? `x${avail}` : (avail === 1 ? '1' : '0');
+      tile.appendChild(cntBadge);
+
+      tile.onclick = () => {
+        if (getAvailableTradeStockForUnit(typeId) <= 0) return;
+        tradeState.myOffer.push(typeId);
+        tradeState.myOk = false;
+        tradeState.partnerOk = false;
+        soundEngine.play('place');
+        renderTradeRoomUI();
+        pushCurrentTradeOfferState();
+      };
+
+      invGrid.appendChild(tile);
+    });
+  }
+
+  const myBox = document.getElementById('trade-my-offer-box');
+  if (myBox) {
+    myBox.innerHTML = '';
+    tradeState.myOffer.forEach((typeId, idx) => {
+      const def = UNIT_TYPES[typeId];
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'relative aspect-square rounded-xl border-2 border-sky-400 bg-white hover:border-rose-500 flex flex-col items-center justify-center p-1 cursor-pointer group';
+      item.title = `${def.name} を外す`;
+
+      const c = document.createElement('canvas');
+      c.width = 38;
+      c.height = 38;
+      c.className = 'w-8 h-8 sm:w-9 sm:h-9';
+      drawUnitCharacter(c.getContext('2d'), typeId, 19, 21, 12, 0);
+      item.appendChild(c);
+
+      const rmBadge = document.createElement('span');
+      rmBadge.className = 'absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow';
+      rmBadge.textContent = '✕';
+      item.appendChild(rmBadge);
+
+      item.onclick = () => {
+        tradeState.myOffer.splice(idx, 1);
+        tradeState.myOk = false;
+        tradeState.partnerOk = false;
+        soundEngine.play('kill');
+        renderTradeRoomUI();
+        pushCurrentTradeOfferState();
+      };
+
+      myBox.appendChild(item);
+    });
+
+    if (tradeState.honeyCountOnMine > 0) {
+      const hCard = document.createElement('button');
+      hCard.type = 'button';
+      hCard.className = 'relative aspect-square rounded-xl border-2 border-amber-500 bg-amber-100 hover:bg-amber-200 flex flex-col items-center justify-center p-1 cursor-pointer';
+      hCard.title = 'honey効果を1つ減らす';
+      hCard.innerHTML = `
+        <span class="text-xl leading-none">🍯</span>
+        <span class="text-[9px] font-extrabold text-amber-900 mt-0.5">x${tradeState.honeyCountOnMine}</span>
+      `;
+      hCard.onclick = () => {
+        tradeState.honeyCountOnMine = Math.max(0, tradeState.honeyCountOnMine - 1);
+        tradeState.myOk = false;
+        tradeState.partnerOk = false;
+        renderTradeRoomUI();
+        pushCurrentTradeOfferState();
+      };
+      myBox.appendChild(hCard);
     }
   }
 
-  document.getElementById('trade-my-count-label').textContent = `${tradeState.myOffer.length}体選択中`;
-  document.getElementById('trade-partner-count-label').textContent = `${tradeState.partnerOffer.length}体提示中`;
+  const pBox = document.getElementById('trade-partner-offer-box');
+  if (pBox) {
+    pBox.innerHTML = '';
+    tradeState.partnerOffer.forEach(typeId => {
+      const def = UNIT_TYPES[typeId];
+      if (!def) return;
+      const item = document.createElement('div');
+      item.className = 'relative aspect-square rounded-xl border-2 border-sky-400 bg-white flex flex-col items-center justify-center p-1';
+      item.title = def.name;
+
+      const c = document.createElement('canvas');
+      c.width = 38;
+      c.height = 38;
+      c.className = 'w-8 h-8 sm:w-9 sm:h-9';
+      drawUnitCharacter(c.getContext('2d'), typeId, 19, 21, 12, 0);
+      item.appendChild(c);
+
+      const nameTag = document.createElement('span');
+      nameTag.className = 'text-[8px] font-extrabold text-slate-600 truncate max-w-full';
+      nameTag.textContent = def.name.replace('卵', '');
+      item.appendChild(nameTag);
+
+      pBox.appendChild(item);
+    });
+
+    if (tradeState.honeyCountOnPartner > 0) {
+      const hCard = document.createElement('div');
+      hCard.className = 'relative aspect-square rounded-xl border-2 border-amber-500 bg-amber-100 flex flex-col items-center justify-center p-1';
+      hCard.innerHTML = `
+        <span class="text-xl leading-none">🍯</span>
+        <span class="text-[9px] font-extrabold text-amber-900 mt-0.5">x${tradeState.honeyCountOnPartner}</span>
+      `;
+      pBox.appendChild(hCard);
+    }
+  }
+
+  const myLabel = document.getElementById('trade-my-count-label');
+  if (myLabel) {
+    const extra = tradeState.honeyCountOnMine > 0 ? ` + 🍯x${tradeState.honeyCountOnMine}` : '';
+    myLabel.textContent = `${tradeState.myOffer.length}体選択中${extra}`;
+  }
+
+  const pLabel = document.getElementById('trade-partner-count-label');
+  if (pLabel) {
+    const extra = tradeState.honeyCountOnPartner > 0 ? ` + 🍯x${tradeState.honeyCountOnPartner}` : '';
+    pLabel.textContent = `${tradeState.partnerOffer.length}体提示中${extra}`;
+  }
 
   const myOkBadge = document.getElementById('trade-my-ok-badge');
-  const partnerOkBadge = document.getElementById('trade-partner-ok-badge');
-  if (tradeState.myOk) myOkBadge.classList.remove('hidden');
-  else myOkBadge.classList.add('hidden');
+  if (myOkBadge) {
+    if (tradeState.myOk) myOkBadge.classList.remove('hidden');
+    else myOkBadge.classList.add('hidden');
+  }
 
-  if (tradeState.partnerOk) partnerOkBadge.classList.remove('hidden');
-  else partnerOkBadge.classList.add('hidden');
+  const pOkBadge = document.getElementById('trade-partner-ok-badge');
+  if (pOkBadge) {
+    if (tradeState.partnerOk) pOkBadge.classList.remove('hidden');
+    else pOkBadge.classList.add('hidden');
+  }
 
   const okBtn = document.getElementById('btn-trade-ok');
-  if (tradeState.myOk) {
-    okBtn.textContent = 'OK取消';
-    okBtn.className = 'sketch-btn bg-amber-400 hover:bg-amber-500 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-slate-900';
-  } else {
-    okBtn.textContent = 'OK';
-    okBtn.className = 'sketch-btn bg-emerald-500 hover:bg-emerald-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white';
+  if (okBtn) {
+    okBtn.textContent = tradeState.myOk ? 'OK済✔' : 'OK';
   }
 }
 
-function finalizeTradeExchange() {
+function finalizeTradeExecution() {
   if (tradeState.completed) return;
   tradeState.completed = true;
-  let receivedHoneyFromTrade = false;
 
-  tradeState.myOffer.forEach(item => {
-    if (item.honeyEffect) return;
-    const owned = gameState.ownedUnits[item.typeId];
+  for (const typeId of tradeState.myOffer) {
+    const owned = gameState.ownedUnits[typeId];
     if (owned && owned.count > 0) {
       owned.count -= 1;
       if (owned.count <= 0) {
-        delete gameState.ownedUnits[item.typeId];
-        for (let i = 0; i < 5; i++) {
-          if (gameState.equippedSlots[i] === item.typeId) {
+        delete gameState.ownedUnits[typeId];
+        for (let i = 0; i < gameState.equippedSlots.length; i++) {
+          if (gameState.equippedSlots[i] === typeId) {
             gameState.equippedSlots[i] = null;
           }
         }
       }
     }
-  });
+  }
 
-  tradeState.partnerOffer.forEach(item => {
-    if (item.honeyEffect) {
-      receivedHoneyFromTrade = true;
-      return;
-    }
-    if (!UNIT_TYPES[item.typeId]) return;
-    const incomingLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(item.startLevel) || 1));
-    if (!gameState.ownedUnits[item.typeId]) {
-      gameState.ownedUnits[item.typeId] = { count: 1, startLevel: incomingLv };
+  for (const typeId of tradeState.partnerOffer) {
+    if (!UNIT_TYPES[typeId]) continue;
+    if (!gameState.ownedUnits[typeId]) {
+      gameState.ownedUnits[typeId] = { count: 1, startLevel: 1 };
       const emptyIdx = gameState.equippedSlots.indexOf(null);
       if (emptyIdx !== -1) {
-        gameState.equippedSlots[emptyIdx] = item.typeId;
+        gameState.equippedSlots[emptyIdx] = typeId;
       }
     } else {
-      gameState.ownedUnits[item.typeId].count += 1;
-      if (incomingLv > (gameState.ownedUnits[item.typeId].startLevel || 1)) {
-        gameState.ownedUnits[item.typeId].startLevel = Math.min(MAX_UNIT_LEVEL, incomingLv);
+      gameState.ownedUnits[typeId].count += 1;
+      if (gameState.ownedUnits[typeId].startLevel < MAX_UNIT_LEVEL) {
+        gameState.ownedUnits[typeId].startLevel += 1;
       }
     }
-  });
+  }
 
-  if (receivedHoneyFromTrade) {
+  if (tradeState.honeyCountOnPartner > 0) {
     unlockAllUnitsBySecretCode();
   }
 
@@ -4978,117 +5183,118 @@ function finalizeTradeExchange() {
   if (!document.getElementById('modal-inventory').classList.contains('hidden')) {
     renderInventoryModal();
   }
-  cleanupTradeConnection(true);
-  showToast(receivedHoneyFromTrade ? '🎉 取引成立！✏️からhoneyコマンドの効果を受け取りました！' : '🎉 取引成立！キャラクターを交換しました！');
+  document.getElementById('modal-trade-room').classList.add('hidden');
+  cleanupTradeConnection();
+  showToast('🔄 取引が成立しました！キャラクターが交換されました！');
 }
 
 function checkBothTradeOk() {
   if (tradeState.myOk && tradeState.partnerOk && !tradeState.completed) {
-    finalizeTradeExchange();
+    finalizeTradeExecution();
   }
 }
 
-function handleTradeMessage(data) {
-  if (!data || typeof data !== 'object') return;
-
-  if (data.type === 'offerUpdate') {
-    tradeState.partnerOffer = Array.isArray(data.offer)
-      ? data.offer.filter(x => x && (x.honeyEffect || UNIT_TYPES[x.typeId])).slice(0, 9)
-      : [];
-    tradeState.myOk = false;
-    tradeState.partnerOk = false;
-    renderTradeRoomUI();
-  } else if (data.type === 'okState') {
-    tradeState.partnerOk = !!data.ok;
-    renderTradeRoomUI();
-    checkBothTradeOk();
-  } else if (data.type === 'rejectTrade') {
-    cleanupTradeConnection(false, '🔄 相手が取引を拒否しました');
-  }
-}
-
-function openTradeRoomModal() {
-  document.getElementById('modal-trade-connect').classList.add('hidden');
-  document.getElementById('trade-waiting-box').classList.add('hidden');
-  document.getElementById('btn-start-trade-connect').disabled = false;
-  const dotEl = document.getElementById('trade-active-dot');
-  if (dotEl) dotEl.classList.remove('hidden');
-
-  tradeState.myOffer = [];
-  tradeState.partnerOffer = [];
-  tradeState.myOk = false;
-  tradeState.partnerOk = false;
-  tradeState.completed = false;
-  document.getElementById('input-trade-search').value = '';
-
-  document.getElementById('modal-trade-room').classList.remove('hidden');
-  renderTradeRoomUI();
-  requestAnimationFrame(() => renderTradeRoomUI());
-}
-
-function setupTradeConnection(conn, isHost) {
+function bindTradeDataChannel(conn) {
   tradeState.conn = conn;
+
   conn.on('open', () => {
     tradeState.connected = true;
+    clearTradeSyncTimer();
     openTradeRoomModal();
-    if (tradeState.myOffer.length > 0) {
-      sendTradeMessage({ type: 'offerUpdate', offer: tradeState.myOffer });
-    }
   });
+
   conn.on('data', (data) => {
-    handleTradeMessage(data);
-  });
-  conn.on('close', () => {
-    if (!tradeState.completed) {
-      cleanupTradeConnection(false, '🔄 相手との取引通信が切れました');
+    if (!data || typeof data !== 'object') return;
+
+    if (data.type === 'offerUpdate') {
+      tradeState.partnerOffer = Array.isArray(data.offer) ? data.offer.filter(id => UNIT_TYPES[id]) : [];
+      tradeState.honeyCountOnPartner = Math.max(0, Number(data.honeyCount) || 0);
+      tradeState.partnerOk = !!data.ok;
+      if (!tradeState.isOpen) {
+        openTradeRoomModal();
+      } else {
+        renderTradeRoomUI();
+      }
+      checkBothTradeOk();
+    } else if (data.type === 'tradeCancel') {
+      document.getElementById('modal-trade-room').classList.add('hidden');
+      document.getElementById('modal-trade-connect').classList.add('hidden');
+      cleanupTradeConnection();
+      showToast('❌ 相手が取引を拒否・キャンセルしました');
     }
   });
-  conn.on('error', () => {
-    if (!tradeState.completed) {
-      cleanupTradeConnection(false, '🔄 取引通信エラーが発生しました');
+
+  conn.on('close', () => {
+    if (tradeState.isOpen && !tradeState.completed) {
+      document.getElementById('modal-trade-room').classList.add('hidden');
+      cleanupTradeConnection();
+      showToast('🔄 相手との取引通信が切れました');
     }
   });
 }
 
-function startTradeMatching(code) {
-  if (typeof Peer === 'undefined') {
-    showToast('通信ライブラリの読み込みに失敗しました。再読み込みしてください。');
-    return;
-  }
-  cleanupTradeConnection(true);
-  tradeState.roomCode = code;
-  const hostPeerId = makeTradePeerIdFromCode(code);
+function beginTradePairingWithCode(code) {
+  cleanupTradeConnection();
+  tradeState.code = code;
+  const hostPeerId = makeTradePeerId(code, 'host');
+  const guestPeerId = makeTradePeerId(code, 'guest');
 
-  document.getElementById('trade-waiting-box').classList.remove('hidden');
-  document.getElementById('btn-start-trade-connect').disabled = true;
+  const waitBox = document.getElementById('trade-waiting-box');
+  if (waitBox) waitBox.classList.remove('hidden');
+  const startBtn = document.getElementById('btn-start-trade-connect');
+  if (startBtn) startBtn.disabled = true;
 
   const hostPeer = new Peer(hostPeerId);
   tradeState.peer = hostPeer;
-  tradeState.isHost = true;
+  tradeState.role = 'host';
+
+  let switchedToGuest = false;
+
+  const tryConnectAsGuest = () => {
+    if (switchedToGuest || tradeState.connected) return;
+    switchedToGuest = true;
+    try { hostPeer.destroy(); } catch (e) {}
+
+    const guestPeer = new Peer(guestPeerId);
+    tradeState.peer = guestPeer;
+    tradeState.role = 'guest';
+
+    guestPeer.on('open', () => {
+      const conn = guestPeer.connect(hostPeerId, { reliable: true });
+      bindTradeDataChannel(conn);
+
+      tradeState.syncInterval = setInterval(() => {
+        if (!tradeState.connected && tradeState.peer && !tradeState.peer.destroyed) {
+          const retryConn = guestPeer.connect(hostPeerId, { reliable: true });
+          bindTradeDataChannel(retryConn);
+        } else {
+          clearTradeSyncTimer();
+        }
+      }, 1500);
+    });
+
+    guestPeer.on('connection', (incomingConn) => {
+      bindTradeDataChannel(incomingConn);
+    });
+
+    guestPeer.on('error', () => {
+      // リトライ継続
+    });
+  };
 
   hostPeer.on('open', () => {
-    // 待機中
+    // 相手が後から参加してくるのを待機
   });
 
-  hostPeer.on('connection', (conn) => {
-    setupTradeConnection(conn, true);
+  hostPeer.on('connection', (incomingConn) => {
+    bindTradeDataChannel(incomingConn);
   });
 
   hostPeer.on('error', (err) => {
     if (err && err.type === 'unavailable-id') {
-      try { hostPeer.destroy(); } catch (e) {}
-      tradeState.isHost = false;
-      const guestPeer = new Peer();
-      tradeState.peer = guestPeer;
-      guestPeer.on('open', () => {
-        const conn = guestPeer.connect(hostPeerId, { reliable: true });
-        setupTradeConnection(conn, false);
-      });
-      guestPeer.on('error', () => {
-        cleanupTradeConnection(false, '取引相手との接続に失敗しました。もう一度お試しください。');
-      });
+      tryConnectAsGuest();
     } else {
-      cleanupTradeConnection(false, '通信エラーが発生しました。通信環境を確認してください。');
+      tryConnectAsGuest();
     }
   });
 }
@@ -5100,8 +5306,10 @@ document.getElementById('btn-open-trade').onclick = () => {
 };
 
 document.getElementById('btn-close-trade-connect').onclick = () => {
-  cleanupTradeConnection(true);
   document.getElementById('modal-trade-connect').classList.add('hidden');
+  if (!tradeState.connected) {
+    cleanupTradeConnection();
+  }
 };
 
 document.getElementById('btn-start-trade-connect').onclick = () => {
@@ -5110,58 +5318,49 @@ document.getElementById('btn-start-trade-connect').onclick = () => {
     showToast('取引コードを入力してください！');
     return;
   }
-  startTradeMatching(code);
+  if (typeof Peer === 'undefined') {
+    showToast('通信ライブラリの読み込みに失敗しました');
+    return;
+  }
+  beginTradePairingWithCode(code);
 };
 
-document.getElementById('input-trade-search').addEventListener('input', () => {
+document.getElementById('input-trade-search').oninput = (e) => {
+  tradeState.searchQuery = e.target.value || '';
   renderTradeRoomUI();
-});
+};
+
+document.getElementById('btn-trade-honey-btn').onclick = () => {
+  if (!gameState.infiniteMoney) return;
+  tradeState.honeyCountOnMine += 1;
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  soundEngine.play('gacha');
+  renderTradeRoomUI();
+  pushCurrentTradeOfferState();
+  showToast('🍯 オファーにhoney効果を追加しました！');
+};
 
 document.getElementById('btn-trade-ok').onclick = () => {
   if (!tradeState.connected) return;
   tradeState.myOk = !tradeState.myOk;
-  sendTradeMessage({
-    type: 'okState',
-    ok: tradeState.myOk
-  });
+  soundEngine.play('upgrade');
   renderTradeRoomUI();
+  pushCurrentTradeOfferState();
   checkBothTradeOk();
 };
 
 document.getElementById('btn-trade-cancel').onclick = () => {
-  sendTradeMessage({ type: 'rejectTrade' });
-  cleanupTradeConnection(false, '🔄 取引を拒否しました');
-};
-
-document.getElementById('btn-trade-honey-btn').onclick = () => {
-  if (!canOfferHoneyEffect()) return;
-  const existingIdx = tradeState.myOffer.findIndex(item => item.honeyEffect);
-  if (existingIdx !== -1) {
-    tradeState.myOffer.splice(existingIdx, 1);
-  } else {
-    if (tradeState.myOffer.length >= 9) {
-      showToast('一度に取引できるのは最大9体までです！');
-      return;
-    }
-    tradeState.myOffer.push({
-      typeId: 'honey_effect',
-      honeyEffect: true,
-      startLevel: 1
-    });
-  }
-  tradeState.myOk = false;
-  tradeState.partnerOk = false;
-  sendTradeMessage({
-    type: 'offerUpdate',
-    offer: tradeState.myOffer
-  });
-  renderTradeRoomUI();
+  sendTradePacket({ type: 'tradeCancel' });
+  document.getElementById('modal-trade-room').classList.add('hidden');
+  cleanupTradeConnection();
+  showToast('取引を拒否しました');
 };
 
 document.getElementById('btn-sound').onclick = () => {
   soundEngine.enabled = !soundEngine.enabled;
   document.getElementById('btn-sound').textContent = soundEngine.enabled ? '🔊' : '🔇';
-  showToast(soundEngine.enabled ? '効果音: ON' : '効果音: OFF');
+  showToast(soundEngine.enabled ? '効果音 ON' : '効果音 OFF');
 };
 </script>
 </body>
