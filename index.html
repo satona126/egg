@@ -2409,11 +2409,15 @@ function buildWaveQueue(wave) {
   return queue;
 }
 
+function recordCompletedWave(completedWaveNum) {
+  const w = Math.floor(Number(completedWaveNum) || 0);
+  if (w > gameState.bestWave) {
+    gameState.bestWave = w;
+  }
+}
+
 function startWave(waveNum, customQueue = null, fromRemote = false) {
   gameState.wave = waveNum;
-  if (waveNum > gameState.bestWave) {
-    gameState.bestWave = waveNum;
-  }
   gameState.waveQueue = Array.isArray(customQueue) ? [...customQueue] : buildWaveQueue(waveNum);
   gameState.waveTotalEnemies = gameState.waveQueue.length;
   gameState.waveSpawnedCount = 0;
@@ -2511,6 +2515,7 @@ function updateGame(dt) {
         }
       }
     } else if (gameState.enemies.length === 0) {
+      recordCompletedWave(gameState.wave);
       gameState.isWaveActive = false;
       gameState.waveProgress = 100;
       updateTopUI();
@@ -4213,7 +4218,7 @@ function applySaveSnapshot(data) {
     : [];
 
   const targetWave = Math.max(1, Math.floor(Number(data.wave) || 1));
-  gameState.bestWave = Math.max(targetWave, Math.floor(Number(data.bestWave) || targetWave));
+  gameState.bestWave = Math.max(1, Math.floor(Number(data.bestWave) || 1));
 
   populateGachaRates();
   renderEquipSlots();
@@ -4453,9 +4458,6 @@ function advanceToNextWaveKeepEnemies(fromRemote = false) {
   const nextQueue = buildWaveQueue(nextWave);
 
   gameState.wave = nextWave;
-  if (nextWave > gameState.bestWave) {
-    gameState.bestWave = nextWave;
-  }
 
   // 今のウェーブの敵や出現待ちキューをそのまま残し、次のウェーブの敵を追加する
   const activeCount = gameState.enemies.length;
@@ -4780,7 +4782,6 @@ function handleCoopMessage(data) {
     const targetWave = Math.max(1, Math.floor(Number(data.wave) || 1));
     const q = Array.isArray(data.queue) ? data.queue.filter(id => ENEMY_TYPES[id]) : buildWaveQueue(targetWave);
     gameState.wave = targetWave;
-    if (targetWave > gameState.bestWave) gameState.bestWave = targetWave;
     gameState.waveQueue = q;
     gameState.waveTotalEnemies = Number.isFinite(Number(data.totalEnemies)) ? Number(data.totalEnemies) : (q.length + gameState.enemies.length);
     gameState.waveSpawnedCount = Number.isFinite(Number(data.spawnedCount)) ? Number(data.spawnedCount) : 0;
@@ -4793,7 +4794,6 @@ function handleCoopMessage(data) {
     const msgWave = Math.max(1, Math.floor(Number(data.wave) || gameState.wave));
     if (msgWave !== gameState.wave) {
       gameState.wave = msgWave;
-      if (msgWave > gameState.bestWave) gameState.bestWave = msgWave;
       gameState.enemies = [];
     }
     spawnEnemy(data.enemyTypeId);
@@ -4820,9 +4820,6 @@ function handleCoopMessage(data) {
   } else if (data.type === 'nextWaveKeepEnemies') {
     const targetWave = Math.max(1, Math.floor(Number(data.wave) || (gameState.wave + 1)));
     gameState.wave = targetWave;
-    if (targetWave > gameState.bestWave) {
-      gameState.bestWave = targetWave;
-    }
     if (Array.isArray(data.queue)) {
       gameState.waveQueue = data.queue.filter(id => ENEMY_TYPES[id]);
     }
