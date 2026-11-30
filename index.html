@@ -382,8 +382,9 @@
         <!-- 左パネル：インベントリ -->
         <div class="md:col-span-4 bg-white border-4 border-sky-400 rounded-2xl p-2.5 sm:p-3 shadow-xl flex flex-col justify-between min-h-[210px] md:min-h-[340px]">
           <div>
-            <div class="text-center font-extrabold text-base sm:text-xl text-sky-400 tracking-wide mb-2" style="-webkit-text-stroke: 1px #0f172a;">
-              インベントリ
+            <div class="flex items-center justify-center gap-1.5 font-extrabold text-base sm:text-xl text-sky-400 tracking-wide mb-2" style="-webkit-text-stroke: 1px #0f172a;">
+              <canvas id="trade-header-icon" width="26" height="26" class="rounded-lg bg-sky-50 border border-sky-300 shrink-0"></canvas>
+              <span>インベントリ</span>
             </div>
             <div id="trade-inv-grid" class="grid grid-cols-5 md:grid-cols-4 gap-1.5 max-h-[160px] md:max-h-[225px] overflow-y-auto p-1">
               <!-- JSで所持キャラアイコン生成 -->
@@ -408,10 +409,7 @@
           <div class="grid grid-cols-2 gap-3 sm:gap-6 items-stretch flex-1 relative">
             <!-- 中央の双方向矢印アイコン -->
             <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none flex flex-col items-center">
-              <div class="bg-white/95 border-2 border-slate-800 rounded-xl px-1.5 py-1 shadow-md flex flex-col items-center leading-none">
-                <span class="text-emerald-500 text-base sm:text-xl font-extrabold">➡</span>
-                <span class="text-rose-500 text-base sm:text-xl font-extrabold -mt-1">⬅</span>
-              </div>
+              <canvas id="trade-center-icon" width="44" height="44" class="rounded-xl bg-white/95 border-2 border-slate-800 shadow-md"></canvas>
             </div>
 
             <!-- 自分のオファー枠 -->
@@ -589,6 +587,26 @@
           <button id="btn-buy-farm" class="sketch-btn bg-teal-400 hover:bg-teal-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 shrink-0 flex flex-col items-center">
             <span id="btn-buy-farm-label">購入する</span>
             <span class="text-[11px] text-teal-950">💰 2,000円</span>
+          </button>
+        </div>
+
+        <!-- 商品7：エスパー卵（6,000円 / 設置900円） -->
+        <div class="border-2 border-slate-700 rounded-2xl p-3 bg-gradient-to-r from-purple-50 to-fuchsia-50 flex items-center gap-3 shadow-xs">
+          <canvas id="shop-esper-icon" width="56" height="56" class="rounded-2xl bg-white border-2 border-purple-500 shrink-0"></canvas>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-600 text-white">ショップ限定</span>
+              <span id="shop-esper-owned" class="text-[11px] font-extrabold text-purple-700">未所持</span>
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 mt-0.5">エスパー卵</h3>
+            <p class="text-[11px] font-bold text-slate-600 mt-0.5">
+              置くのに900円 / MAX: ダメージ200・範囲10・スピード1秒<br>
+              <span class="text-purple-700">🔮 超能力で攻撃した敵を後ろへ強く押し戻す！</span>
+            </p>
+          </div>
+          <button id="btn-buy-esper" class="sketch-btn bg-purple-400 hover:bg-purple-500 px-3 py-2 text-xs sm:text-sm font-extrabold text-white shrink-0 flex flex-col items-center">
+            <span id="btn-buy-esper-label">購入する</span>
+            <span class="text-[11px] text-purple-100">💰 6,000円</span>
           </button>
         </div>
       </div>
@@ -983,10 +1001,47 @@ const UNIT_TYPES = {
     aoe: false,
     isFarm: true,
     desc: 'Lv.MAXで毎ウェーブ1,200円獲得！ファーム卵の数が増えると1体あたりの収入も増加！'
+  },
+  esper: {
+    id: 'esper',
+    name: 'エスパー卵',
+    rarity: 'ショップ限定',
+    rarityColor: '#9333ea',
+    bgColor: '#f3e8ff',
+    rate: 0,
+    cost: 900,
+    maxDamage: 200,
+    maxRange: 10,
+    maxSpeed: 1.0,
+    lv1Damage: 100,
+    lv1Range: 7.5,
+    lv1Speed: 1.6,
+    aoe: false,
+    knockbackDist: 126,
+    desc: 'MAX: ダメージ200・範囲10・スピード1秒！攻撃した敵を後ろへ強く押し戻す！'
+  },
+  hammer: {
+    id: 'hammer',
+    name: 'ハンマー卵',
+    rarity: 'シークレット',
+    rarityColor: '#b45309',
+    bgColor: '#fef3c7',
+    rate: 0,
+    cost: 0,
+    maxDamage: 12000,
+    maxRange: 15,
+    maxSpeed: 0.5,
+    lv1Damage: 12000,
+    lv1Range: 15,
+    lv1Speed: 0.5,
+    aoe: true,
+    isSecret: true,
+    noLevel: true,
+    desc: 'honeyコマンド限定！設置0円・レベルなし（即MAX性能：ダメージ12000・範囲15・スピード0.5秒）の範囲攻撃！'
   }
 };
 
-const UNIT_ORDER = ['normal', 'rare', 'epic', 'legend', 'mythic', 'god', 'ultimate', 'hat', 'builder', 'bomb', 'farm'];
+const UNIT_ORDER = ['normal', 'rare', 'epic', 'legend', 'mythic', 'god', 'ultimate', 'hat', 'builder', 'bomb', 'farm', 'esper', 'hammer'];
 const GACHA_UNIT_ORDER = ['normal', 'rare', 'epic', 'legend', 'mythic', 'god', 'ultimate'];
 
 const LUCKY_GACHA_RATES = {
@@ -1218,6 +1273,98 @@ function drawUnitCharacter(c, typeId, x, y, radius, time = 0) {
   c.strokeStyle = '#1e293b';
   c.lineCap = 'round';
   c.lineJoin = 'round';
+
+  if (typeId === 'hammer') {
+    const r = radius;
+    c.beginPath();
+    c.moveTo(-r * 0.25, r * 0.62);
+    c.lineTo(-r * 0.25, r * 1.02);
+    c.lineTo(-r * 0.42, r * 1.02);
+    c.moveTo(r * 0.25, r * 0.62);
+    c.lineTo(r * 0.25, r * 1.02);
+    c.lineTo(r * 0.08, r * 1.02);
+    c.stroke();
+
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(0, -r * 0.85);
+    c.bezierCurveTo(r * 0.58, -r * 0.85, r * 0.68, r * 0.15, r * 0.55, r * 0.55);
+    c.bezierCurveTo(r * 0.4, r * 0.78, -r * 0.4, r * 0.78, -r * 0.55, r * 0.55);
+    c.bezierCurveTo(-r * 0.68, r * 0.15, -r * 0.58, -r * 0.85, 0, -r * 0.85);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#1e293b';
+    c.beginPath();
+    c.arc(-r * 0.22, -r * 0.22, r * 0.08, 0, Math.PI * 2);
+    c.arc(r * 0.22, -r * 0.22, r * 0.08, 0, Math.PI * 2);
+    c.fill();
+
+    c.save();
+    c.translate(r * 0.68, -r * 0.05);
+    c.rotate(-0.35);
+    c.strokeStyle = '#92400e';
+    c.lineWidth = Math.max(2.5, r * 0.14);
+    c.beginPath();
+    c.moveTo(0, r * 0.55);
+    c.lineTo(0, -r * 0.35);
+    c.stroke();
+
+    c.fillStyle = '#f59e0b';
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = Math.max(2, r * 0.1);
+    c.beginPath();
+    c.roundRect(-r * 0.36, -r * 0.68, r * 0.72, r * 0.38, r * 0.08);
+    c.fill();
+    c.stroke();
+    c.restore();
+
+    c.restore();
+    return;
+  }
+
+  if (typeId === 'esper') {
+    const r = radius;
+    c.beginPath();
+    c.moveTo(-r * 0.25, r * 0.62);
+    c.lineTo(-r * 0.25, r * 1.02);
+    c.lineTo(-r * 0.42, r * 1.02);
+    c.moveTo(r * 0.25, r * 0.62);
+    c.lineTo(r * 0.25, r * 1.02);
+    c.lineTo(r * 0.08, r * 1.02);
+    c.stroke();
+
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(0, -r * 0.85);
+    c.bezierCurveTo(r * 0.58, -r * 0.85, r * 0.68, r * 0.15, r * 0.55, r * 0.55);
+    c.bezierCurveTo(r * 0.4, r * 0.78, -r * 0.4, r * 0.78, -r * 0.55, r * 0.55);
+    c.bezierCurveTo(-r * 0.68, r * 0.15, -r * 0.58, -r * 0.85, 0, -r * 0.85);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#c084fc';
+    c.beginPath();
+    c.roundRect(-r * 0.56, -r * 0.68, r * 1.12, r * 0.26, r * 0.1);
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#9333ea';
+    c.beginPath();
+    c.arc(0, -r * 0.24, r * 0.14, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = '#1e293b';
+    c.beginPath();
+    c.arc(-r * 0.26, -r * 0.12, r * 0.08, 0, Math.PI * 2);
+    c.arc(r * 0.26, -r * 0.12, r * 0.08, 0, Math.PI * 2);
+    c.fill();
+
+    c.restore();
+    return;
+  }
 
   if (typeId === 'ultimate') {
     const r = radius;
@@ -1476,6 +1623,35 @@ function drawUnitCharacter(c, typeId, x, y, radius, time = 0) {
     c.lineTo(r * 0.06, -r * 0.22);
     c.stroke();
   }
+
+  c.restore();
+}
+
+function drawTradeExchangeBadge(c, x, y, radius) {
+  c.save();
+  c.translate(x, y);
+  c.strokeStyle = '#0f172a';
+  c.lineWidth = Math.max(2, radius * 0.14);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  c.strokeStyle = '#10b981';
+  c.beginPath();
+  c.moveTo(-radius * 0.8, -radius * 0.35);
+  c.lineTo(radius * 0.65, -radius * 0.35);
+  c.lineTo(radius * 0.25, -radius * 0.75);
+  c.moveTo(radius * 0.65, -radius * 0.35);
+  c.lineTo(radius * 0.25, radius * 0.05);
+  c.stroke();
+
+  c.strokeStyle = '#f43f5e';
+  c.beginPath();
+  c.moveTo(radius * 0.8, radius * 0.4);
+  c.lineTo(-radius * 0.65, radius * 0.4);
+  c.lineTo(-radius * 0.25, 0);
+  c.moveTo(-radius * 0.65, radius * 0.4);
+  c.lineTo(-radius * 0.25, radius * 0.8);
+  c.stroke();
 
   c.restore();
 }
@@ -1919,7 +2095,8 @@ function canPlaceUnitAt(x, y) {
 
 function getUnitComputedStats(typeId, level = 1) {
   const base = UNIT_TYPES[typeId];
-  const clampedLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, level));
+  const effectiveLevel = base.noLevel ? MAX_UNIT_LEVEL : level;
+  const clampedLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, effectiveLevel));
   const t = (clampedLv - 1) / (MAX_UNIT_LEVEL - 1);
 
   const damage = Math.round(base.lv1Damage + (base.maxDamage - base.lv1Damage) * t);
@@ -1930,6 +2107,7 @@ function getUnitComputedStats(typeId, level = 1) {
   return {
     level: clampedLv,
     isMax: clampedLv >= MAX_UNIT_LEVEL,
+    noLevel: !!base.noLevel,
     damage: damage,
     range: range,
     rangePx: range * scale,
@@ -1938,8 +2116,67 @@ function getUnitComputedStats(typeId, level = 1) {
     pierceHat: !!base.pierceHat,
     isBuilder: !!base.isBuilder,
     isBomb: !!base.isBomb,
-    isFarm: !!base.isFarm
+    isFarm: !!base.isFarm,
+    knockbackDist: base.knockbackDist || 0
   };
+}
+
+function pushEnemyBackAlongPath(enemy, pxDist) {
+  const wps = gameState.waypoints;
+  if (!wps || wps.length < 2 || pxDist <= 0) return;
+  let rem = pxDist * (gameState.worldScale / 0.9);
+  enemy.distanceTraveled = Math.max(0, enemy.distanceTraveled - rem);
+
+  while (rem > 0) {
+    if (enemy.segProgress > 0) {
+      const p1 = wps[enemy.wpIndex];
+      const p2 = wps[enemy.wpIndex + 1];
+      const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      const curDistInSeg = enemy.segProgress * segLen;
+      if (rem <= curDistInSeg) {
+        enemy.segProgress = Math.max(0, (curDistInSeg - rem) / segLen);
+        rem = 0;
+      } else {
+        rem -= curDistInSeg;
+        enemy.segProgress = 0;
+        if (enemy.wpIndex > 0) {
+          enemy.wpIndex--;
+          const prevP1 = wps[enemy.wpIndex];
+          const prevP2 = wps[enemy.wpIndex + 1];
+          const prevLen = Math.hypot(prevP2.x - prevP1.x, prevP2.y - prevP1.y) || 1;
+          enemy.segProgress = 1;
+          if (rem <= prevLen) {
+            enemy.segProgress = Math.max(0, (prevLen - rem) / prevLen);
+            rem = 0;
+          } else {
+            rem -= prevLen;
+            enemy.segProgress = 0;
+          }
+        } else {
+          rem = 0;
+        }
+      }
+    } else if (enemy.wpIndex > 0) {
+      enemy.wpIndex--;
+      const p1 = wps[enemy.wpIndex];
+      const p2 = wps[enemy.wpIndex + 1];
+      const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      if (rem <= segLen) {
+        enemy.segProgress = Math.max(0, (segLen - rem) / segLen);
+        rem = 0;
+      } else {
+        rem -= segLen;
+        enemy.segProgress = 0;
+      }
+    } else {
+      rem = 0;
+    }
+  }
+
+  const p1 = wps[enemy.wpIndex];
+  const p2 = wps[Math.min(wps.length - 1, enemy.wpIndex + 1)];
+  enemy.x = p1.x + (p2.x - p1.x) * enemy.segProgress;
+  enemy.y = p1.y + (p2.y - p1.y) * enemy.segProgress;
 }
 
 function findRandomPathPointInRange(cx, cy, maxRangePx) {
@@ -2346,6 +2583,7 @@ function updateGame(dt) {
             y: unit.y,
             target: mainTarget,
             damage: stats.damage,
+            knockbackDist: stats.knockbackDist || 0,
             color: UNIT_TYPES[unit.typeId].rarityColor,
             speed: 480,
             ownerUnit: unit
@@ -2398,8 +2636,13 @@ function updateGame(dt) {
     const dist = Math.hypot(dx, dy);
 
     if (dist < 14) {
-      damageEnemy(p.target, p.damage, p.ownerUnit);
-      addEffect('hit', p.target.x, p.target.y, p.color, 16);
+      const hitEnemy = p.target;
+      damageEnemy(hitEnemy, p.damage, p.ownerUnit);
+      if (hitEnemy.hp > 0 && p.knockbackDist > 0) {
+        pushEnemyBackAlongPath(hitEnemy, p.knockbackDist);
+        addFloatingText(hitEnemy.x, hitEnemy.y - 18, '🔮超押し戻し!', '#9333ea');
+      }
+      addEffect('hit', hitEnemy.x, hitEnemy.y, p.color, 16);
       gameState.projectiles.splice(i, 1);
     } else {
       p.x += (dx / dist) * p.speed * dt;
@@ -2604,8 +2847,9 @@ function renderGame(time) {
       ctx.restore();
     }
 
-    if (unit.level > 1) {
-      const isMax = unit.level >= MAX_UNIT_LEVEL;
+    const isHammer = unit.typeId === 'hammer';
+    if (isHammer || unit.level > 1) {
+      const isMax = isHammer || unit.level >= MAX_UNIT_LEVEL;
       ctx.save();
       ctx.fillStyle = isMax ? '#f59e0b' : '#4f46e5';
       ctx.strokeStyle = '#ffffff';
@@ -2636,7 +2880,7 @@ function renderGame(time) {
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2;
       ctx.fillStyle = '#1e1b4b';
-      ctx.beginPath();
+      c.beginPath();
       ctx.ellipse(0, 5, 14, 4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
@@ -2833,6 +3077,7 @@ function handleCanvasClick(clientX, clientY) {
     if (!gameState.infiniteMoney) {
       gameState.money -= def.cost;
     }
+    const placedLevel = def.noLevel ? MAX_UNIT_LEVEL : (owned.startLevel || 1);
     const newUnit = {
       id: placedUnitIdCounter++,
       uid: `${coopState.myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -2840,7 +3085,7 @@ function handleCanvasClick(clientX, clientY) {
       typeId: typeId,
       x: x,
       y: y,
-      level: owned.startLevel || 1,
+      level: placedLevel,
       cooldown: 0,
       attackAnim: 0,
       downTimer: 0,
@@ -2930,12 +3175,13 @@ function refreshInspector() {
   }
 
   const def = UNIT_TYPES[unit.typeId];
-  const stats = getUnitComputedStats(unit.typeId, unit.level);
-  const isMax = unit.level >= MAX_UNIT_LEVEL;
-  const nextStats = isMax ? null : getUnitComputedStats(unit.typeId, unit.level + 1);
+  const effectiveLv = def.noLevel ? MAX_UNIT_LEVEL : unit.level;
+  const stats = getUnitComputedStats(unit.typeId, effectiveLv);
+  const isMax = def.noLevel || effectiveLv >= MAX_UNIT_LEVEL;
+  const nextStats = isMax ? null : getUnitComputedStats(unit.typeId, effectiveLv + 1);
 
-  const upgradeCost = Math.round(def.cost * (0.6 + unit.level * 0.35));
-  const sellValue = Math.round((def.cost + (unit.level - 1) * def.cost * 0.4) * 0.5);
+  const upgradeCost = Math.round(def.cost * (0.6 + effectiveLv * 0.35));
+  const sellValue = Math.round((def.cost + (effectiveLv - 1) * def.cost * 0.4) * 0.5);
 
   const iconCanvas = document.getElementById('inspector-icon');
   const ictx = iconCanvas.getContext('2d');
@@ -2947,10 +3193,10 @@ function refreshInspector() {
   rarityBadge.style.backgroundColor = def.rarityColor;
 
   document.getElementById('insp-name').textContent = def.name;
-  document.getElementById('insp-level').textContent = isMax ? 'MAX' : unit.level;
+  document.getElementById('insp-level').textContent = def.noLevel ? 'MAX(固定)' : (isMax ? 'MAX' : effectiveLv);
   if (stats.isFarm) {
-    const curFarmIncome = getFarmUnitIncome(unit.level);
-    const nextFarmIncome = nextStats ? getFarmUnitIncome(unit.level + 1) : 0;
+    const curFarmIncome = getFarmUnitIncome(effectiveLv);
+    const nextFarmIncome = nextStats ? getFarmUnitIncome(effectiveLv + 1) : 0;
     const maxFarmIncome = getFarmUnitIncome(MAX_UNIT_LEVEL);
     document.getElementById('insp-dmg').textContent = `+${curFarmIncome.toLocaleString()}円/W`;
     document.getElementById('insp-range').textContent = `生産 (${getFarmCount()}体)`;
@@ -2970,7 +3216,9 @@ function refreshInspector() {
         ? '🚧道トラップ'
         : stats.pierceHat
           ? '🎩貫通投擲'
-          : (stats.aoe ? '範囲すべて' : '単体');
+          : stats.knockbackDist > 0
+            ? '🔮超押し戻し'
+            : (stats.aoe ? '範囲すべて' : '単体');
 
     document.getElementById('insp-dmg-next').textContent = nextStats ? (stats.isBuilder ? '' : `→${nextStats.damage.toLocaleString()}`) : '(MAX)';
     document.getElementById('insp-range-next').textContent = nextStats && !stats.isBomb ? `→${nextStats.range}` : '';
@@ -2993,15 +3241,15 @@ function refreshInspector() {
   if (isMax) {
     upgBtn.disabled = true;
     upgBtn.className = 'flex-1 sketch-btn bg-amber-300 py-1.5 px-2 text-xs sm:text-sm font-extrabold text-slate-900 flex flex-col items-center justify-center';
-    upgLabel.textContent = '👑 最大レベル (MAX)';
+    upgLabel.textContent = def.noLevel ? '👑 レベルなし (MAX性能)' : '👑 最大レベル (MAX)';
     upgCostWrap.innerHTML = '<span class="text-amber-900">最大スペック到達！</span>';
   } else {
     upgBtn.disabled = !gameState.infiniteMoney && gameState.money < upgradeCost;
     upgBtn.className = 'flex-1 sketch-btn bg-emerald-400 hover:bg-emerald-500 py-1.5 px-2 text-xs sm:text-sm font-extrabold text-slate-900 flex flex-col items-center justify-center';
-    upgLabel.textContent = `⬆️ 強化 (Lv.${unit.level + 1}へ)`;
+    upgLabel.textContent = `⬆️ 強化 (Lv.${effectiveLv + 1}へ)`;
     upgCostWrap.innerHTML = `<span id="insp-upgrade-cost">${upgradeCost.toLocaleString()}</span>円`;
     upgBtn.onclick = () => {
-      if ((!gameState.infiniteMoney && gameState.money < upgradeCost) || unit.level >= MAX_UNIT_LEVEL) return;
+      if ((!gameState.infiniteMoney && gameState.money < upgradeCost) || effectiveLv >= MAX_UNIT_LEVEL) return;
       if (!gameState.infiniteMoney) {
         gameState.money -= upgradeCost;
       }
@@ -3085,6 +3333,7 @@ function renderInventoryModal() {
   UNIT_ORDER.forEach(typeId => {
     const owned = gameState.ownedUnits[typeId];
     const def = UNIT_TYPES[typeId];
+    if (def.isSecret && !owned) return;
     const isEquipped = gameState.equippedSlots.includes(typeId);
 
     const card = document.createElement('div');
@@ -3118,12 +3367,12 @@ function renderInventoryModal() {
     infoDiv.innerHTML = `
       <div class="flex items-center justify-between gap-1">
         <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full text-white" style="background:${def.rarityColor}">${def.rarity}</span>
-        ${owned ? `<span class="text-[11px] font-extrabold text-indigo-600">初期Lv.${owned.startLevel >= MAX_UNIT_LEVEL ? 'MAX' : owned.startLevel} (所持:${owned.count})</span>` : `<span class="text-[10px] font-bold text-slate-400">未所持</span>`}
+        ${owned ? `<span class="text-[11px] font-extrabold text-indigo-600">${def.noLevel ? 'Lv.なし(MAX)' : `初期Lv.${owned.startLevel >= MAX_UNIT_LEVEL ? 'MAX' : owned.startLevel}`} (所持:${owned.count})</span>` : `<span class="text-[10px] font-bold text-slate-400">未所持</span>`}
       </div>
       <div class="font-extrabold text-sm text-slate-900 mt-0.5">${owned ? def.name : '？？？'}</div>
       ${owned ? `
         <div class="text-[11px] font-bold text-slate-600 mt-0.5">
-          💰${def.cost}円 | ${def.isFarm ? `💰+${stats.damage.toLocaleString()}円/W | 🕶️数で増加` : def.isBomb ? `💥${stats.damage.toLocaleString()} | 🎯マップ全て | 💣手動爆発` : def.isBuilder ? `🎯${stats.range} | ⚡${stats.speed}s | 🚧3秒停止` : `⚔️${stats.damage} | 🎯${stats.range} | ⚡${stats.speed}s ${def.pierceHat ? '🎩貫通' : (def.aoe ? '💥範囲' : '')}`}
+          💰${def.cost}円 | ${def.isFarm ? `💰+${stats.damage.toLocaleString()}円/W | 🕶️数で増加` : def.isBomb ? `💥${stats.damage.toLocaleString()} | 🎯マップ全て | 💣手動爆発` : def.isBuilder ? `🎯${stats.range} | ⚡${stats.speed}s | 🚧3秒停止` : `⚔️${stats.damage} | 🎯${stats.range} | ⚡${stats.speed}s ${def.pierceHat ? '🎩貫通' : def.knockbackDist > 0 ? '🔮超押し戻し' : (def.aoe ? '💥範囲' : '')}`}
         </div>
         <div class="text-[10px] font-bold text-slate-400">
           MAX時: ${def.isFarm ? `毎W基本${def.maxDamage.toLocaleString()}円 (数で増加)` : def.isBomb ? `攻${def.maxDamage.toLocaleString()} / 範囲マップ全て` : def.isBuilder ? `範${def.maxRange} / ${def.maxSpeed}s / 3秒停止` : `攻${def.maxDamage} / 範${def.maxRange} / ${def.maxSpeed}s`}
@@ -3135,7 +3384,7 @@ function renderInventoryModal() {
             ${isEquipped ? '✔ 装備中（タップで解除）' : '＋ 装備する'}
           </span>
         </div>
-      ` : `<div class="text-[11px] text-slate-400 mt-1">${(typeId === 'hat' || typeId === 'builder' || typeId === 'bomb' || typeId === 'farm') ? 'ショップで購入できます' : 'ガチャで入手できます'}</div>`}
+      ` : `<div class="text-[11px] text-slate-400 mt-1">${(typeId === 'hat' || typeId === 'builder' || typeId === 'bomb' || typeId === 'farm' || typeId === 'esper') ? 'ショップで購入できます' : 'ガチャで入手できます'}</div>`}
     `;
 
     card.appendChild(c);
@@ -3479,6 +3728,34 @@ function updateShopUI() {
     fctx.clearRect(0, 0, 56, 56);
     drawUnitCharacter(fctx, 'farm', 28, 34, 16, 0);
   }
+
+  const esperOwned = gameState.ownedUnits['esper'];
+  const esperOwnedEl = document.getElementById('shop-esper-owned');
+  const buyEsperBtn = document.getElementById('btn-buy-esper');
+  const buyEsperLabel = document.getElementById('btn-buy-esper-label');
+  if (esperOwnedEl && buyEsperBtn) {
+    if (esperOwned) {
+      if (esperOwned.startLevel >= MAX_UNIT_LEVEL) {
+        esperOwnedEl.textContent = '👑 所持済 (初期Lv.MAX)';
+        buyEsperLabel.textContent = '購入済 (MAX)';
+        buyEsperBtn.disabled = true;
+      } else {
+        esperOwnedEl.textContent = `所持済 (初期Lv.${esperOwned.startLevel} → 購入でLv.${esperOwned.startLevel + 1})`;
+        buyEsperLabel.textContent = '初期LvUP購入';
+        buyEsperBtn.disabled = !gameState.infiniteMoney && gameState.money < 6000;
+      }
+    } else {
+      esperOwnedEl.textContent = '未所持';
+      buyEsperLabel.textContent = '購入する';
+      buyEsperBtn.disabled = !gameState.infiniteMoney && gameState.money < 6000;
+    }
+  }
+  const esperCanvas = document.getElementById('shop-esper-icon');
+  if (esperCanvas) {
+    const ectx = esperCanvas.getContext('2d');
+    ectx.clearRect(0, 0, 56, 56);
+    drawUnitCharacter(ectx, 'esper', 28, 32, 16, 0);
+  }
 }
 
 function openShopModal() {
@@ -3598,6 +3875,7 @@ function purchaseShopUnit(typeId, price, iconEmoji) {
 document.getElementById('btn-buy-builder').onclick = () => purchaseShopUnit('builder', 5000, '🚧');
 document.getElementById('btn-buy-bomb').onclick = () => purchaseShopUnit('bomb', 5000, '💣');
 document.getElementById('btn-buy-farm').onclick = () => purchaseShopUnit('farm', 2000, '🕶️');
+document.getElementById('btn-buy-esper').onclick = () => purchaseShopUnit('esper', 6000, '🔮');
 document.getElementById('btn-detonate-bomb').onclick = detonateBombUnits;
 
 document.getElementById('tab-rate-normal').onclick = () => {
@@ -3711,7 +3989,7 @@ function applySaveSnapshot(data) {
         typeId: u.typeId,
         x: Math.max(24, Math.min(canvasWidth - 24, Number(u.x) || canvasWidth * 0.5)),
         y: Math.max(92, Math.min(canvasHeight - 92, Number(u.y) || canvasHeight * 0.5)),
-        level: Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(u.level) || 1)),
+        level: UNIT_TYPES[u.typeId].noLevel ? MAX_UNIT_LEVEL : Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(u.level) || 1)),
         cooldown: 0,
         attackAnim: 0,
         downTimer: 0,
@@ -4089,7 +4367,7 @@ function handleCoopMessage(data) {
       typeId: data.typeId,
       x: pos.x,
       y: pos.y,
-      level: Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || 1)),
+      level: UNIT_TYPES[data.typeId].noLevel ? MAX_UNIT_LEVEL : Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || 1)),
       cooldown: 0,
       attackAnim: 0,
       downTimer: 0,
@@ -4102,7 +4380,7 @@ function handleCoopMessage(data) {
   } else if (data.type === 'upgradeUnit') {
     const target = gameState.placedUnits.find(u => u.uid === data.uid);
     if (target) {
-      target.level = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || (target.level + 1)));
+      target.level = UNIT_TYPES[target.typeId].noLevel ? MAX_UNIT_LEVEL : Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || (target.level + 1)));
       soundEngine.play('upgrade');
       addEffect('hit', target.x, target.y, '#10b981', 30);
       if (gameState.inspectedUnitId === target.id) {
@@ -4206,7 +4484,7 @@ function handleCoopMessage(data) {
           typeId: ru.typeId,
           x: pos.x,
           y: pos.y,
-          level: Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(ru.level) || 1)),
+          level: UNIT_TYPES[ru.typeId].noLevel ? MAX_UNIT_LEVEL : Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(ru.level) || 1)),
           cooldown: 0,
           attackAnim: 0,
           downTimer: 0,
@@ -4371,8 +4649,8 @@ const tradeState = {
   isHost: false,
   connected: false,
   roomCode: '',
-  myOffer: [],       // [{ typeId, startLevel }]
-  partnerOffer: [],  // [{ typeId, startLevel }]
+  myOffer: [],
+  partnerOffer: [],
   myOk: false,
   partnerOk: false,
   completed: false
@@ -4431,6 +4709,19 @@ function getSelectedCountInMyOffer(typeId) {
 }
 
 function renderTradeRoomUI() {
+  const headerIcon = document.getElementById('trade-header-icon');
+  if (headerIcon) {
+    const hctx = headerIcon.getContext('2d');
+    hctx.clearRect(0, 0, 26, 26);
+    drawUnitCharacter(hctx, 'normal', 13, 14, 9, 0);
+  }
+  const centerIcon = document.getElementById('trade-center-icon');
+  if (centerIcon) {
+    const cctx = centerIcon.getContext('2d');
+    cctx.clearRect(0, 0, 44, 44);
+    drawTradeExchangeBadge(cctx, 22, 22, 13);
+  }
+
   const searchQuery = (document.getElementById('input-trade-search').value || '').trim().toLowerCase();
   const invGrid = document.getElementById('trade-inv-grid');
   invGrid.innerHTML = '';
@@ -4498,27 +4789,27 @@ function renderTradeRoomUI() {
     invGrid.appendChild(cell);
   });
 
-  // 自分のオファー枠描画
   const myBox = document.getElementById('trade-my-offer-box');
   myBox.innerHTML = '';
   tradeState.myOffer.forEach((item, idx) => {
     const def = UNIT_TYPES[item.typeId];
+    if (!def) return;
     const card = document.createElement('button');
     card.type = 'button';
-    card.title = 'タップでオファーから外す';
-    card.className = 'relative aspect-square rounded-xl border-2 bg-white flex flex-col items-center justify-center p-1 hover:bg-rose-50 transition-all shadow-xs';
+    card.title = 'タップで外す';
+    card.className = 'aspect-square rounded-xl border-2 bg-white hover:bg-rose-50 flex flex-col items-center justify-center p-1 relative shadow-xs';
     card.style.borderColor = def.rarityColor;
 
     const c = document.createElement('canvas');
-    c.width = 40;
-    c.height = 40;
-    drawUnitCharacter(c.getContext('2d'), item.typeId, 20, 21, 13, 0);
+    c.width = 46;
+    c.height = 46;
+    drawUnitCharacter(c.getContext('2d'), item.typeId, 23, 24, 15, 0);
     card.appendChild(c);
 
-    const lvTag = document.createElement('span');
-    lvTag.className = 'text-[9px] font-extrabold text-slate-700 leading-none truncate max-w-full';
-    lvTag.textContent = `Lv.${item.startLevel >= MAX_UNIT_LEVEL ? 'MAX' : item.startLevel}`;
-    card.appendChild(lvTag);
+    const lbl = document.createElement('span');
+    lbl.className = 'text-[9px] font-extrabold text-slate-800 truncate max-w-full';
+    lbl.textContent = def.name.replace('卵', '');
+    card.appendChild(lbl);
 
     card.onclick = () => {
       tradeState.myOffer.splice(idx, 1);
@@ -4534,26 +4825,25 @@ function renderTradeRoomUI() {
     myBox.appendChild(card);
   });
 
-  // 相手のオファー枠描画
   const partnerBox = document.getElementById('trade-partner-offer-box');
   partnerBox.innerHTML = '';
   tradeState.partnerOffer.forEach(item => {
-    if (!UNIT_TYPES[item.typeId]) return;
     const def = UNIT_TYPES[item.typeId];
+    if (!def) return;
     const card = document.createElement('div');
-    card.className = 'relative aspect-square rounded-xl border-2 bg-white flex flex-col items-center justify-center p-1 shadow-xs';
+    card.className = 'aspect-square rounded-xl border-2 bg-white flex flex-col items-center justify-center p-1 relative shadow-xs';
     card.style.borderColor = def.rarityColor;
 
     const c = document.createElement('canvas');
-    c.width = 40;
-    c.height = 40;
-    drawUnitCharacter(c.getContext('2d'), item.typeId, 20, 21, 13, 0);
+    c.width = 46;
+    c.height = 46;
+    drawUnitCharacter(c.getContext('2d'), item.typeId, 23, 24, 15, 0);
     card.appendChild(c);
 
-    const lvTag = document.createElement('span');
-    lvTag.className = 'text-[9px] font-extrabold text-slate-700 leading-none truncate max-w-full';
-    lvTag.textContent = `Lv.${item.startLevel >= MAX_UNIT_LEVEL ? 'MAX' : item.startLevel}`;
-    card.appendChild(lvTag);
+    const lbl = document.createElement('span');
+    lbl.className = 'text-[9px] font-extrabold text-slate-800 truncate max-w-full';
+    lbl.textContent = def.name.replace('卵', '');
+    card.appendChild(lbl);
 
     partnerBox.appendChild(card);
   });
@@ -4563,32 +4853,29 @@ function renderTradeRoomUI() {
 
   const myOkBadge = document.getElementById('trade-my-ok-badge');
   const partnerOkBadge = document.getElementById('trade-partner-ok-badge');
-  if (myOkBadge) {
-    if (tradeState.myOk) myOkBadge.classList.remove('hidden');
-    else myOkBadge.classList.add('hidden');
-  }
-  if (partnerOkBadge) {
-    if (tradeState.partnerOk) partnerOkBadge.classList.remove('hidden');
-    else partnerOkBadge.classList.add('hidden');
-  }
+  if (tradeState.myOk) myOkBadge.classList.remove('hidden');
+  else myOkBadge.classList.add('hidden');
+
+  if (tradeState.partnerOk) partnerOkBadge.classList.remove('hidden');
+  else partnerOkBadge.classList.add('hidden');
 
   const okBtn = document.getElementById('btn-trade-ok');
-  if (okBtn) {
-    okBtn.textContent = tradeState.myOk ? 'OK済 (解除)' : 'OK';
-    okBtn.className = tradeState.myOk
-      ? 'sketch-btn bg-amber-400 hover:bg-amber-500 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-slate-900'
-      : 'sketch-btn bg-emerald-500 hover:bg-emerald-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white';
+  if (tradeState.myOk) {
+    okBtn.textContent = 'OK取消';
+    okBtn.className = 'sketch-btn bg-amber-400 hover:bg-amber-500 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-slate-900';
+  } else {
+    okBtn.textContent = 'OK';
+    okBtn.className = 'sketch-btn bg-emerald-500 hover:bg-emerald-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white';
   }
 }
 
-function finalizeSuccessfulTrade() {
+function finalizeTradeExchange() {
   if (tradeState.completed) return;
   tradeState.completed = true;
 
-  // 自分の出したキャラを持ち物から減らす
-  for (const item of tradeState.myOffer) {
+  tradeState.myOffer.forEach(item => {
     const owned = gameState.ownedUnits[item.typeId];
-    if (owned) {
+    if (owned && owned.count > 0) {
       owned.count -= 1;
       if (owned.count <= 0) {
         delete gameState.ownedUnits[item.typeId];
@@ -4599,154 +4886,140 @@ function finalizeSuccessfulTrade() {
         }
       }
     }
-  }
+  });
 
-  // 相手からもらったキャラを自分の持ち物に追加
-  for (const item of tradeState.partnerOffer) {
-    if (!UNIT_TYPES[item.typeId]) continue;
+  tradeState.partnerOffer.forEach(item => {
+    if (!UNIT_TYPES[item.typeId]) return;
     const incomingLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(item.startLevel) || 1));
     if (!gameState.ownedUnits[item.typeId]) {
-      gameState.ownedUnits[item.typeId] = {
-        count: 1,
-        startLevel: incomingLv
-      };
+      gameState.ownedUnits[item.typeId] = { count: 1, startLevel: incomingLv };
       const emptyIdx = gameState.equippedSlots.indexOf(null);
       if (emptyIdx !== -1) {
         gameState.equippedSlots[emptyIdx] = item.typeId;
       }
     } else {
       gameState.ownedUnits[item.typeId].count += 1;
-      gameState.ownedUnits[item.typeId].startLevel = Math.min(
-        MAX_UNIT_LEVEL,
-        Math.max(gameState.ownedUnits[item.typeId].startLevel, incomingLv)
-      );
+      if (incomingLv > (gameState.ownedUnits[item.typeId].startLevel || 1)) {
+        gameState.ownedUnits[item.typeId].startLevel = Math.min(MAX_UNIT_LEVEL, incomingLv);
+      }
     }
-  }
-
-  // 持ち物が0体になった場合の安全策
-  if (Object.keys(gameState.ownedUnits).length === 0) {
-    gameState.ownedUnits['normal'] = { count: 1, startLevel: 1 };
-    if (!gameState.equippedSlots.includes('normal')) {
-      const emptyIdx = gameState.equippedSlots.indexOf(null);
-      if (emptyIdx !== -1) gameState.equippedSlots[emptyIdx] = 'normal';
-    }
-  }
+  });
 
   soundEngine.play('gacha');
-  renderEquipSlots();
   updateTopUI();
   if (!document.getElementById('modal-inventory').classList.contains('hidden')) {
     renderInventoryModal();
   }
-
   cleanupTradeConnection(true);
-  showToast('🎉 取引成功！キャラクターが持ち物に入りました！');
+  showToast('🎉 取引成立！キャラクターを交換しました！');
+}
+
+function checkBothTradeOk() {
+  if (tradeState.myOk && tradeState.partnerOk && !tradeState.completed) {
+    finalizeTradeExchange();
+  }
 }
 
 function handleTradeMessage(data) {
   if (!data || typeof data !== 'object') return;
 
   if (data.type === 'offerUpdate') {
-    tradeState.partnerOffer = Array.isArray(data.offer) ? data.offer : [];
+    tradeState.partnerOffer = Array.isArray(data.offer)
+      ? data.offer.filter(x => x && UNIT_TYPES[x.typeId]).slice(0, 9)
+      : [];
     tradeState.myOk = false;
     tradeState.partnerOk = false;
     renderTradeRoomUI();
   } else if (data.type === 'okState') {
     tradeState.partnerOk = !!data.ok;
     renderTradeRoomUI();
-    if (tradeState.myOk && tradeState.partnerOk) {
-      sendTradeMessage({ type: 'tradeComplete' });
-      finalizeSuccessfulTrade();
-    }
-  } else if (data.type === 'tradeComplete') {
-    finalizeSuccessfulTrade();
-  } else if (data.type === 'tradeReject') {
-    cleanupTradeConnection(false, '❌ 相手が取引を拒否（キャンセル）しました');
+    checkBothTradeOk();
+  } else if (data.type === 'rejectTrade') {
+    cleanupTradeConnection(false, '🔄 相手が取引を拒否しました');
   }
 }
 
 function openTradeRoomModal() {
+  document.getElementById('modal-trade-connect').classList.add('hidden');
+  document.getElementById('trade-waiting-box').classList.add('hidden');
+  document.getElementById('btn-start-trade-connect').disabled = false;
+  const dotEl = document.getElementById('trade-active-dot');
+  if (dotEl) dotEl.classList.remove('hidden');
+
   tradeState.myOffer = [];
   tradeState.partnerOffer = [];
   tradeState.myOk = false;
   tradeState.partnerOk = false;
   tradeState.completed = false;
-
-  document.getElementById('modal-trade-connect').classList.add('hidden');
-  document.getElementById('trade-waiting-box').classList.add('hidden');
-  document.getElementById('btn-start-trade-connect').disabled = false;
   document.getElementById('input-trade-search').value = '';
-  document.getElementById('trade-active-dot').classList.remove('hidden');
 
   renderTradeRoomUI();
   document.getElementById('modal-trade-room').classList.remove('hidden');
-  soundEngine.play('gacha');
-  showToast('🔄 相手と接続しました！取引画面を開きます');
 }
 
-function bindTradeConnection(conn) {
+function setupTradeConnection(conn, isHost) {
   tradeState.conn = conn;
   conn.on('open', () => {
     tradeState.connected = true;
     openTradeRoomModal();
+    if (tradeState.myOffer.length > 0) {
+      sendTradeMessage({ type: 'offerUpdate', offer: tradeState.myOffer });
+    }
   });
   conn.on('data', (data) => {
     handleTradeMessage(data);
   });
   conn.on('close', () => {
-    if (!tradeState.completed && tradeState.connected) {
-      cleanupTradeConnection(false, '🔄 相手との通信が切断されました');
+    if (!tradeState.completed) {
+      cleanupTradeConnection(false, '🔄 相手との取引通信が切れました');
     }
   });
   conn.on('error', () => {
     if (!tradeState.completed) {
-      cleanupTradeConnection(false, '🔄 取引通信でエラーが発生しました');
+      cleanupTradeConnection(false, '🔄 取引通信エラーが発生しました');
     }
   });
 }
 
-function connectTradeByCode(code) {
+function startTradeMatching(code) {
   if (typeof Peer === 'undefined') {
     showToast('通信ライブラリの読み込みに失敗しました。再読み込みしてください。');
     return;
   }
   cleanupTradeConnection(true);
-  const hostId = makeTradePeerIdFromCode(code);
   tradeState.roomCode = code;
+  const hostPeerId = makeTradePeerIdFromCode(code);
 
   document.getElementById('trade-waiting-box').classList.remove('hidden');
   document.getElementById('btn-start-trade-connect').disabled = true;
 
-  // まず同じコードのホストとして部屋作成を試み、既に部屋が存在すれば自動でゲスト参加する
-  const peer = new Peer(hostId);
-  tradeState.peer = peer;
+  const hostPeer = new Peer(hostPeerId);
+  tradeState.peer = hostPeer;
   tradeState.isHost = true;
 
-  peer.on('open', () => {
-    // 自分が1人目（待機中）
+  hostPeer.on('open', () => {
+    // 待機中
   });
 
-  peer.on('connection', (conn) => {
-    bindTradeConnection(conn);
+  hostPeer.on('connection', (conn) => {
+    setupTradeConnection(conn, true);
   });
 
-  peer.on('error', (err) => {
+  hostPeer.on('error', (err) => {
     if (err && err.type === 'unavailable-id') {
-      // 相手がすでに同じコードで待機中なのでゲストとして接続
-      try { peer.destroy(); } catch (e) {}
+      try { hostPeer.destroy(); } catch (e) {}
+      tradeState.isHost = false;
       const guestPeer = new Peer();
       tradeState.peer = guestPeer;
-      tradeState.isHost = false;
-
       guestPeer.on('open', () => {
-        const conn = guestPeer.connect(hostId, { reliable: true });
-        bindTradeConnection(conn);
+        const conn = guestPeer.connect(hostPeerId, { reliable: true });
+        setupTradeConnection(conn, false);
       });
       guestPeer.on('error', () => {
-        cleanupTradeConnection(false, '接続に失敗しました。もう一度「交換する」を押してください。');
+        cleanupTradeConnection(false, '取引相手との接続に失敗しました。もう一度お試しください。');
       });
     } else {
-      cleanupTradeConnection(false, '通信エラーが発生しました。');
+      cleanupTradeConnection(false, '通信エラーが発生しました。通信環境を確認してください。');
     }
   });
 }
@@ -4758,9 +5031,7 @@ document.getElementById('btn-open-trade').onclick = () => {
 };
 
 document.getElementById('btn-close-trade-connect').onclick = () => {
-  if (!tradeState.connected && tradeState.peer) {
-    cleanupTradeConnection(true);
-  }
+  cleanupTradeConnection(true);
   document.getElementById('modal-trade-connect').classList.add('hidden');
 };
 
@@ -4770,29 +5041,27 @@ document.getElementById('btn-start-trade-connect').onclick = () => {
     showToast('取引コードを入力してください！');
     return;
   }
-  connectTradeByCode(code);
+  startTradeMatching(code);
 };
 
-document.getElementById('input-trade-search').oninput = () => {
+document.getElementById('input-trade-search').addEventListener('input', () => {
   renderTradeRoomUI();
-};
+});
 
 document.getElementById('btn-trade-ok').onclick = () => {
+  if (!tradeState.connected) return;
   tradeState.myOk = !tradeState.myOk;
   sendTradeMessage({
     type: 'okState',
     ok: tradeState.myOk
   });
   renderTradeRoomUI();
-  if (tradeState.myOk && tradeState.partnerOk) {
-    sendTradeMessage({ type: 'tradeComplete' });
-    finalizeSuccessfulTrade();
-  }
+  checkBothTradeOk();
 };
 
 document.getElementById('btn-trade-cancel').onclick = () => {
-  sendTradeMessage({ type: 'tradeReject' });
-  cleanupTradeConnection(false, '❌ 取引を拒否（キャンセル）しました');
+  sendTradeMessage({ type: 'rejectTrade' });
+  cleanupTradeConnection(false, '🔄 取引を拒否しました');
 };
 
 document.getElementById('btn-sound').onclick = () => {
