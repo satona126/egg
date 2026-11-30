@@ -2382,12 +2382,12 @@ function buildWaveQueue(wave) {
   return queue;
 }
 
-function startWave(waveNum) {
+function startWave(waveNum, customQueue = null, fromRemote = false) {
   gameState.wave = waveNum;
   if (waveNum > gameState.bestWave) {
     gameState.bestWave = waveNum;
   }
-  gameState.waveQueue = buildWaveQueue(waveNum);
+  gameState.waveQueue = Array.isArray(customQueue) ? [...customQueue] : buildWaveQueue(waveNum);
   gameState.waveTotalEnemies = gameState.waveQueue.length;
   gameState.waveSpawnedCount = 0;
   gameState.waveDefeatedOrPassed = 0;
@@ -2395,10 +2395,14 @@ function startWave(waveNum) {
   gameState.spawnTimer = 0.4;
   gameState.isWaveActive = true;
   updateTopUI();
+  if (!fromRemote && typeof sendCoopWaveSync === 'function') {
+    sendCoopWaveSync();
+  }
 }
 
 let enemyIdCounter = 1;
 function spawnEnemy(typeId) {
+  if (!ENEMY_TYPES[typeId]) return;
   const def = ENEMY_TYPES[typeId];
   const start = gameState.waypoints[0];
   gameState.enemies.push({
@@ -2475,6 +2479,9 @@ function updateGame(dt) {
         spawnEnemy(nextType);
         gameState.waveSpawnedCount++;
         gameState.spawnTimer = Math.max(0.28, 0.72 - gameState.wave * 0.008);
+        if (typeof sendCoopSpawnSync === 'function') {
+          sendCoopSpawnSync(nextType);
+        }
       }
     } else if (gameState.enemies.length === 0) {
       gameState.isWaveActive = false;
@@ -4328,9 +4335,9 @@ function jumpToWave(targetWave, fromRemote = false) {
   gameState.effects = [];
   gameState.floatingTexts = [];
   closeInspector();
-  startWave(safeWave);
+  startWave(safeWave, null, fromRemote);
   if (!fromRemote && typeof sendCoopMessage === 'function') {
-    sendCoopMessage({ type: 'jumpWave', wave: safeWave });
+    sendCoopMessage({ type: 'jumpWave', wave: safeWave, queue: [...gameState.waveQueue] });
   }
   soundEngine.play('place');
   showToast(`⏭️ ウェーブ ${safeWave} に移動しました！`);
@@ -4485,6 +4492,29 @@ function sendCoopMessage(payload) {
   }
 }
 
+function sendCoopWaveSync() {
+  if (!coopState.connected) return;
+  sendCoopMessage({
+    type: 'syncWave',
+    wave: gameState.wave,
+    queue: [...gameState.waveQueue],
+    totalEnemies: gameState.waveTotalEnemies,
+    spawnedCount: gameState.waveSpawnedCount,
+    defeatedOrPassed: gameState.waveDefeatedOrPassed
+  });
+}
+
+function sendCoopSpawnSync(enemyTypeId) {
+  if (!coopState.connected) return;
+  sendCoopMessage({
+    type: 'spawnEnemy',
+    enemyTypeId: enemyTypeId,
+    wave: gameState.wave,
+    spawnedCount: gameState.waveSpawnedCount,
+    totalEnemies: gameState.waveTotalEnemies
+  });
+}
+
 function cleanupCoopConnection(silent = false) {
   if (coopState.conn) {
     try { coopState.conn.close(); } catch (e) {}
@@ -4514,10 +4544,13 @@ function sendFullCoopSync() {
   });
   sendCoopMessage({
     type: 'fullSync',
-    wave: 1,
-    baseHp: 200,
-    baseMaxHp: 200,
+    wave: gameState.wave,
+    baseHp: gameState.baseHp,
+    baseMaxHp: gameState.baseMaxHp,
     gameSpeed: gameState.gameSpeed,
+    waveQueue: [...gameState.waveQueue],
+    waveTotalEnemies: gameState.waveTotalEnemies,
+    waveSpawnedCount: gameState.waveSpawnedCount,
     units: serializedUnits
   });
 }
@@ -4533,7 +4566,7 @@ function resetBattleToWaveOneForCoop() {
   gameState.effects = [];
   gameState.floatingTexts = [];
   closeInspector();
-  startWave(1);
+  startWave(1, null, true);
   updateTopUI();
 }
 
@@ -4606,6 +4639,40 @@ function handleCoopMessage(data) {
       updateBombActionButton();
       updateTopUI();
     }
+  } else if (data.type === 'syncWave') {
+    const targetWave = Math.max(1, Math.floor(Number(data.wave) || 1));
+    const q = Array.isArray(data.queue) ? data.queue.filter(id => ENEMY_TYPES[id]) : buildWaveQueue(targetWave);
+    gameState.wave = targetWave;
+    if (targetWave > gameState.bestWave) gameState.bestWave = targetWave;
+    gameState.waveQueue = q;
+    gameState.waveTotalEnemies = Number.isFinite(Number(data.totalEnemies)) ? Number(data.totalEnemies) : (q.length + gameState.enemies.length);
+    gameState.waveSpawnedCount = Number.isFinite(Number(data.spawnedCount)) ? Number(data.spawnedCount) : 0;
+    gameState.waveDefeatedOrPassed = Number.isFinite(Number(data.defeatedOrPassed)) ? Number(data.defeatedOrPassed) : 0;
+    gameState.isWaveActive = true;
+    updateWaveProgress();
+    updateTopUI();
+  } else if (data.type === 'spawnEnemy') {
+    if (!ENEMY_TYPES[data.enemyTypeId]) return;
+    const msgWave = Math.max(1, Math.floor(Number(data.wave) || gameState.wave));
+    if (msgWave !== gameState.wave) {
+      gameState.wave = msgWave;
+      if (msgWave > gameState.bestWave) gameState.bestWave = msgWave;
+      gameState.enemies = [];
+    }
+    spawnEnemy(data.enemyTypeId);
+    if (Number.isFinite(Number(data.spawnedCount))) {
+      gameState.waveSpawnedCount = Number(data.spawnedCount);
+    } else {
+      gameState.waveSpawnedCount++;
+    }
+    if (Number.isFinite(Number(data.totalEnemies)) && Number(data.totalEnemies) > 0) {
+      gameState.waveTotalEnemies = Number(data.totalEnemies);
+    }
+    if (Array.isArray(gameState.waveQueue) && gameState.waveQueue.length > 0 && gameState.waveQueue[0] === data.enemyTypeId) {
+      gameState.waveQueue.shift();
+    }
+    gameState.isWaveActive = true;
+    updateTopUI();
   } else if (data.type === 'setSpeed') {
     if ([1, 2, 3].includes(data.speed)) {
       gameState.gameSpeed = data.speed;
@@ -4627,7 +4694,7 @@ function handleCoopMessage(data) {
     document.getElementById('placement-banner').classList.add('hidden');
     document.getElementById('modal-gameover').classList.add('hidden');
     renderEquipSlots();
-    startWave(1);
+    startWave(1, null, true);
     updateTopUI();
   } else if (data.type === 'fullSync') {
     gameState.isGameOver = false;
@@ -4678,7 +4745,7 @@ function handleCoopMessage(data) {
       });
     }
 
-    startWave(1);
+    startWave(1, null, true);
     updateTopUI();
 
     existingLocal.forEach(lu => {
