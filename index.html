@@ -439,13 +439,16 @@
         </div>
       </div>
 
-      <!-- 下部ボタン：OK（緑） / 拒否（赤） -->
+      <!-- 下部ボタン：OK（緑） / 拒否（赤） / ✏️（honey発動者限定） -->
       <div class="mt-2.5 bg-white border-3 border-slate-800 rounded-2xl p-1.5 shadow-xl flex items-center gap-2">
         <button id="btn-trade-ok" class="sketch-btn bg-emerald-500 hover:bg-emerald-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white">
           OK
         </button>
         <button id="btn-trade-cancel" class="sketch-btn bg-rose-500 hover:bg-rose-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white">
           拒否
+        </button>
+        <button id="btn-trade-honey-btn" type="button" class="hidden sketch-btn bg-amber-300 hover:bg-amber-400 px-3.5 py-2 sm:py-2.5 text-base sm:text-xl font-extrabold text-slate-900" title="honey効果をオファーに追加">
+          ✏️
         </button>
       </div>
     </div>
@@ -4192,6 +4195,9 @@ function unlockAllUnitsBySecretCode() {
 
   gameState.infiniteMoney = true;
   gameState.waveSkipUnlocked = true;
+  if (!document.getElementById('modal-trade-room').classList.contains('hidden')) {
+    renderTradeRoomUI();
+  }
 
   soundEngine.play('gacha');
   updateTopUI();
@@ -4708,6 +4714,10 @@ function getSelectedCountInMyOffer(typeId) {
   return tradeState.myOffer.filter(item => item.typeId === typeId).length;
 }
 
+function canOfferHoneyEffect() {
+  return !!(gameState.infiniteMoney || gameState.waveSkipUnlocked || gameState.ownedUnits['hammer']);
+}
+
 function renderTradeRoomUI() {
   const headerIcon = document.getElementById('trade-header-icon');
   if (headerIcon) {
@@ -4804,27 +4814,34 @@ function renderTradeRoomUI() {
   if (!myBox) return;
   myBox.innerHTML = '';
   tradeState.myOffer.forEach((item, idx) => {
-    const def = UNIT_TYPES[item.typeId];
-    if (!def) return;
+    const isHoneyEffect = !!item.honeyEffect;
+    const def = UNIT_TYPES[item.typeId] || UNIT_TYPES.normal;
     const card = document.createElement('button');
     card.type = 'button';
     card.title = 'タップで外す';
-    card.className = 'aspect-square rounded-xl border-2 bg-white hover:bg-rose-50 flex flex-col items-center justify-center p-1 relative shadow-xs';
-    card.style.borderColor = def.rarityColor;
+    card.className = `aspect-square rounded-xl border-2 ${isHoneyEffect ? 'border-amber-500 bg-amber-50' : 'bg-white'} hover:bg-rose-50 flex flex-col items-center justify-center p-1 relative shadow-xs`;
+    if (!isHoneyEffect) card.style.borderColor = def.rarityColor;
 
-    const c = document.createElement('canvas');
-    c.width = 48;
-    c.height = 48;
-    c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
-    const cctx = c.getContext('2d');
-    if (cctx) {
-      drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
+    if (isHoneyEffect) {
+      const pEmoji = document.createElement('span');
+      pEmoji.className = 'text-2xl sm:text-3xl leading-none pointer-events-none';
+      pEmoji.textContent = '✏️';
+      card.appendChild(pEmoji);
+    } else {
+      const c = document.createElement('canvas');
+      c.width = 48;
+      c.height = 48;
+      c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
+      const cctx = c.getContext('2d');
+      if (cctx) {
+        drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
+      }
+      card.appendChild(c);
     }
-    card.appendChild(c);
 
     const lbl = document.createElement('span');
     lbl.className = 'text-[9px] font-extrabold text-slate-800 truncate max-w-full';
-    lbl.textContent = def.name.replace('卵', '');
+    lbl.textContent = isHoneyEffect ? '✏️' : def.name.replace('卵', '');
     card.appendChild(lbl);
 
     card.onclick = () => {
@@ -4845,29 +4862,49 @@ function renderTradeRoomUI() {
   if (!partnerBox) return;
   partnerBox.innerHTML = '';
   tradeState.partnerOffer.forEach(item => {
-    const def = UNIT_TYPES[item.typeId];
-    if (!def) return;
+    const isHoneyEffect = !!item.honeyEffect;
+    const def = UNIT_TYPES[item.typeId] || UNIT_TYPES.normal;
     const card = document.createElement('div');
-    card.className = 'aspect-square rounded-xl border-2 bg-white flex flex-col items-center justify-center p-1 relative shadow-xs';
-    card.style.borderColor = def.rarityColor;
+    card.className = `aspect-square rounded-xl border-2 ${isHoneyEffect ? 'border-amber-500 bg-amber-50' : 'bg-white'} flex flex-col items-center justify-center p-1 relative shadow-xs`;
+    if (!isHoneyEffect) card.style.borderColor = def.rarityColor;
 
-    const c = document.createElement('canvas');
-    c.width = 48;
-    c.height = 48;
-    c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
-    const cctx = c.getContext('2d');
-    if (cctx) {
-      drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
+    if (isHoneyEffect) {
+      const pEmoji = document.createElement('span');
+      pEmoji.className = 'text-2xl sm:text-3xl leading-none pointer-events-none';
+      pEmoji.textContent = '✏️';
+      card.appendChild(pEmoji);
+    } else {
+      const c = document.createElement('canvas');
+      c.width = 48;
+      c.height = 48;
+      c.className = 'w-10 h-10 sm:w-12 sm:h-12 block pointer-events-none';
+      const cctx = c.getContext('2d');
+      if (cctx) {
+        drawUnitCharacter(cctx, item.typeId, 24, 25, 15, 0);
+      }
+      card.appendChild(c);
     }
-    card.appendChild(c);
 
     const lbl = document.createElement('span');
     lbl.className = 'text-[9px] font-extrabold text-slate-800 truncate max-w-full';
-    lbl.textContent = def.name.replace('卵', '');
+    lbl.textContent = isHoneyEffect ? '✏️' : def.name.replace('卵', '');
     card.appendChild(lbl);
 
     partnerBox.appendChild(card);
   });
+
+  const honeyBtn = document.getElementById('btn-trade-honey-btn');
+  if (honeyBtn) {
+    if (canOfferHoneyEffect()) {
+      honeyBtn.classList.remove('hidden');
+      const hasHoneyInOffer = tradeState.myOffer.some(item => item.honeyEffect);
+      honeyBtn.className = hasHoneyInOffer
+        ? 'sketch-btn bg-amber-400 ring-4 ring-amber-300 px-3.5 py-2 sm:py-2.5 text-base sm:text-xl font-extrabold text-slate-900'
+        : 'sketch-btn bg-amber-300 hover:bg-amber-400 px-3.5 py-2 sm:py-2.5 text-base sm:text-xl font-extrabold text-slate-900';
+    } else {
+      honeyBtn.classList.add('hidden');
+    }
+  }
 
   document.getElementById('trade-my-count-label').textContent = `${tradeState.myOffer.length}体選択中`;
   document.getElementById('trade-partner-count-label').textContent = `${tradeState.partnerOffer.length}体提示中`;
@@ -4893,8 +4930,10 @@ function renderTradeRoomUI() {
 function finalizeTradeExchange() {
   if (tradeState.completed) return;
   tradeState.completed = true;
+  let receivedHoneyFromTrade = false;
 
   tradeState.myOffer.forEach(item => {
+    if (item.honeyEffect) return;
     const owned = gameState.ownedUnits[item.typeId];
     if (owned && owned.count > 0) {
       owned.count -= 1;
@@ -4910,6 +4949,10 @@ function finalizeTradeExchange() {
   });
 
   tradeState.partnerOffer.forEach(item => {
+    if (item.honeyEffect) {
+      receivedHoneyFromTrade = true;
+      return;
+    }
     if (!UNIT_TYPES[item.typeId]) return;
     const incomingLv = Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(item.startLevel) || 1));
     if (!gameState.ownedUnits[item.typeId]) {
@@ -4926,13 +4969,17 @@ function finalizeTradeExchange() {
     }
   });
 
+  if (receivedHoneyFromTrade) {
+    unlockAllUnitsBySecretCode();
+  }
+
   soundEngine.play('gacha');
   updateTopUI();
   if (!document.getElementById('modal-inventory').classList.contains('hidden')) {
     renderInventoryModal();
   }
   cleanupTradeConnection(true);
-  showToast('🎉 取引成立！キャラクターを交換しました！');
+  showToast(receivedHoneyFromTrade ? '🎉 取引成立！✏️からhoneyコマンドの効果を受け取りました！' : '🎉 取引成立！キャラクターを交換しました！');
 }
 
 function checkBothTradeOk() {
@@ -4946,7 +4993,7 @@ function handleTradeMessage(data) {
 
   if (data.type === 'offerUpdate') {
     tradeState.partnerOffer = Array.isArray(data.offer)
-      ? data.offer.filter(x => x && UNIT_TYPES[x.typeId]).slice(0, 9)
+      ? data.offer.filter(x => x && (x.honeyEffect || UNIT_TYPES[x.typeId])).slice(0, 9)
       : [];
     tradeState.myOk = false;
     tradeState.partnerOk = false;
@@ -5084,6 +5131,31 @@ document.getElementById('btn-trade-ok').onclick = () => {
 document.getElementById('btn-trade-cancel').onclick = () => {
   sendTradeMessage({ type: 'rejectTrade' });
   cleanupTradeConnection(false, '🔄 取引を拒否しました');
+};
+
+document.getElementById('btn-trade-honey-btn').onclick = () => {
+  if (!canOfferHoneyEffect()) return;
+  const existingIdx = tradeState.myOffer.findIndex(item => item.honeyEffect);
+  if (existingIdx !== -1) {
+    tradeState.myOffer.splice(existingIdx, 1);
+  } else {
+    if (tradeState.myOffer.length >= 9) {
+      showToast('一度に取引できるのは最大9体までです！');
+      return;
+    }
+    tradeState.myOffer.push({
+      typeId: 'honey_effect',
+      honeyEffect: true,
+      startLevel: 1
+    });
+  }
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  sendTradeMessage({
+    type: 'offerUpdate',
+    offer: tradeState.myOffer
+  });
+  renderTradeRoomUI();
 };
 
 document.getElementById('btn-sound').onclick = () => {
