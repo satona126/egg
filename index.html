@@ -4221,13 +4221,16 @@ function updateMapSelectionBadges() {
   mapIds.forEach(id => {
     const badge = document.getElementById(`badge-map-${id}`);
     if (badge) {
-      if (gameState.mapId === id) badge.classList.remove('hidden');
-      else badge.classList.add('hidden');
+      if (gameState.mapId === id) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
     }
   });
 }
 
-function selectMapDifficulty(newMapId) {
+function selectMapDifficulty(newMapId, fromRemote = false) {
   if (!MAP_CONFIGS[newMapId]) return;
   gameState.mapId = newMapId;
   syncBodyMapBackground();
@@ -4244,10 +4247,17 @@ function selectMapDifficulty(newMapId) {
   closeInspector();
 
   resizeCanvas();
-  startWave(1);
+  startWave(1, null, fromRemote);
   updateTopUI();
   soundEngine.play('place');
   document.getElementById('modal-map').classList.add('hidden');
+  if (!fromRemote && typeof sendCoopMessage === 'function') {
+    sendCoopMessage({
+      type: 'coopChangeMap',
+      mapId: newMapId,
+      queue: [...gameState.waveQueue]
+    });
+  }
   showToast(`🗺️ マップ「${MAP_CONFIGS[newMapId].label}」に変更しました！`);
 }
 
@@ -4758,6 +4768,11 @@ function sendCoopSpawnSync(typeId) {
 }
 
 function resetForCoopStart() {
+  gameState.mapId = 'easy';
+  syncBodyMapBackground();
+  updateMapSelectionBadges();
+  resizeCanvas();
+
   gameState.isGameOver = false;
   gameState.baseHp = 200;
   gameState.baseMaxHp = 200;
@@ -4778,6 +4793,29 @@ function resetForCoopStart() {
 function handleCoopMessage(msg) {
   if (!msg || !msg.type) return;
 
+  if (msg.type === 'coopChangeMap') {
+    if (msg.mapId && MAP_CONFIGS[msg.mapId]) {
+      gameState.mapId = msg.mapId;
+      syncBodyMapBackground();
+      updateMapSelectionBadges();
+      gameState.placedUnits = [];
+      gameState.traps = [];
+      gameState.enemies = [];
+      gameState.projectiles = [];
+      gameState.effects = [];
+      gameState.floatingTexts = [];
+      gameState.selectedSlotIndex = null;
+      document.getElementById('placement-banner').classList.add('hidden');
+      closeInspector();
+      resizeCanvas();
+      startWave(1, Array.isArray(msg.queue) ? msg.queue : null, true);
+      updateTopUI();
+      soundEngine.play('place');
+      showToast(`🗺️ パートナーがマップ「${MAP_CONFIGS[msg.mapId].label}」に変更しました！`);
+    }
+    return;
+  }
+
   if (msg.type === 'coopComment') {
     if (typeof msg.text === 'string' && msg.text.trim()) {
       showCoopCommentBubble(msg.text.trim(), false);
@@ -4788,6 +4826,13 @@ function handleCoopMessage(msg) {
 
   if (msg.type === 'coopStart') {
     resetForCoopStart();
+    if (coopState.role === 'guest') {
+      sendCoopMessage({
+        type: 'coopChangeMap',
+        mapId: 'easy',
+        queue: [...gameState.waveQueue]
+      });
+    }
     showToast('🤝 協力プレイ開始！ウェーブ1から一緒に防衛しよう！');
     return;
   }
@@ -4933,6 +4978,11 @@ function attachCoopConnection(conn, role) {
       showToast('🤝 相手が参加しました！ウェーブ1から協力プレイ開始！');
     } else {
       resetForCoopStart();
+      sendCoopMessage({
+        type: 'coopChangeMap',
+        mapId: 'easy',
+        queue: [...gameState.waveQueue]
+      });
       showToast('🤝 部屋に接続しました！ウェーブ1から協力プレイ開始！');
     }
   });
