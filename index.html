@@ -157,11 +157,15 @@
       </div>
     </div>
 
-    <!-- 画面左下：保存ボタンの上にロードボタン、保存ボタンの下に協力ボタン、さらに下に取引ボタン -->
+    <!-- 画面左下：ロードボタンの上にマップボタン、保存ボタンの下に協力ボタン、さらに下に取引ボタン -->
     <div class="fixed bottom-24 sm:bottom-28 left-2 sm:left-3 flex flex-col gap-1.5 z-20 pointer-events-auto">
       <button id="btn-coop-comment" class="hidden sketch-btn bg-amber-200 hover:bg-amber-300 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
         <span>💬</span>
         <span>コメント</span>
+      </button>
+      <button id="btn-open-map" class="sketch-btn bg-teal-300 hover:bg-teal-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
+        <span>🗺️</span>
+        <span>マップ</span>
       </button>
       <button id="btn-open-load" class="sketch-btn bg-sky-300 hover:bg-sky-400 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1">
         <span>📂</span>
@@ -261,6 +265,53 @@
       <div class="sketch-box px-2 py-1.5 sm:px-3 sm:py-2 bg-white/95 flex flex-col items-center justify-center shrink-0 text-center">
         <span class="text-[9px] sm:text-[10px] font-bold text-slate-500 leading-none">卵の数</span>
         <span id="ui-unit-count" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight mt-0.5">0/15</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：マップ選択画面 -->
+  <div id="modal-map" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-3">
+    <div class="sketch-box w-full max-w-md flex flex-col overflow-hidden animate-pop bg-[#fdfbf7]">
+      <div class="p-3.5 bg-teal-300 border-b-3 border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🗺️</span>
+          <h2 class="font-extrabold text-lg sm:text-xl text-slate-900">マップを選ぶ</h2>
+        </div>
+        <button id="btn-close-map" class="sketch-btn bg-white px-3 py-1 font-extrabold text-sm">閉じる</button>
+      </div>
+      <div class="p-4 space-y-2.5">
+        <button id="btn-select-map-easy" type="button" class="w-full text-left sketch-btn bg-[#fdfbf7] hover:bg-emerald-50 p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+              <span>かんたん</span>
+              <span id="badge-map-easy" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500 text-white font-extrabold">選択中</span>
+            </div>
+            <div class="text-xs font-bold text-slate-600 mt-0.5">いつものマップ（背景そのまま）</div>
+          </div>
+          <span class="text-xl">🌿</span>
+        </button>
+
+        <button id="btn-select-map-normal" type="button" class="w-full text-left sketch-btn bg-[#fcf3c8] hover:bg-[#faeaa5] p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+              <span>ふつう</span>
+              <span id="badge-map-normal" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-600 text-white font-extrabold">選択中</span>
+            </div>
+            <div class="text-xs font-bold text-slate-700 mt-0.5">角が4つだけの少し難しいマップ（少し黄色がかった背景）</div>
+          </div>
+          <span class="text-xl">🟡</span>
+        </button>
+
+        <button id="btn-select-map-hard" type="button" class="w-full text-left sketch-btn bg-[#fad2cf] hover:bg-[#f6b8b3] p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+              <span>むずかしい</span>
+              <span id="badge-map-hard" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-extrabold">選択中</span>
+            </div>
+            <div class="text-xs font-bold text-slate-700 mt-0.5">角が2つだけの難しいマップ（少し赤がかった背景）</div>
+          </div>
+          <span class="text-xl">🔴</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1196,6 +1247,50 @@ const ENEMY_TYPES = {
 
 const SAVE_STORAGE_KEY = 'egg_smile_td_saves_v1';
 
+const MAP_CONFIGS = {
+  easy: {
+    id: 'easy',
+    label: 'かんたん',
+    bgColor: '#fdfbf7',
+    waypoints: [
+      { x: 281.6, y: 172.8 },
+      { x: 281.6, y: 345.6 },
+      { x: 716.8, y: 345.6 },
+      { x: 716.8, y: 241.92 },
+      { x: 972.8, y: 241.92 },
+      { x: 972.8, y: 552.96 },
+      { x: 559.104, y: 552.96 },
+      { x: 559.104, y: 449.28 },
+      { x: 435.2, y: 449.28 },
+      { x: 435.2, y: 518.4 }
+    ]
+  },
+  normal: {
+    id: 'normal',
+    label: 'ふつう',
+    bgColor: '#fcf3c8',
+    waypoints: [
+      { x: 260, y: 180 },
+      { x: 260, y: 350 },
+      { x: 980, y: 350 },
+      { x: 980, y: 430 },
+      { x: 520, y: 430 },
+      { x: 520, y: 540 }
+    ]
+  },
+  hard: {
+    id: 'hard',
+    label: 'むずかしい',
+    bgColor: '#fad2cf',
+    waypoints: [
+      { x: 340, y: 180 },
+      { x: 340, y: 390 },
+      { x: 900, y: 390 },
+      { x: 900, y: 530 }
+    ]
+  }
+};
+
 const gameState = {
   ownedUnits: {
     normal: { count: 1, startLevel: 1 }
@@ -1203,6 +1298,7 @@ const gameState = {
   equippedSlots: ['normal', null, null, null, null],
   bestWave: 1,
 
+  mapId: 'easy',
   money: 250,
   infiniteMoney: false,
   waveSkipUnlocked: false,
@@ -1253,18 +1349,16 @@ const PC_BASE_WIDTH = 1280;
 const PC_BASE_HEIGHT = 720;
 const PC_BASE_PATH_WIDTH = 38;
 const PC_BASE_RANGE_SCALE = 14;
-const PC_BASE_WAYPOINTS = [
-  { x: 281.6, y: 172.8 },
-  { x: 281.6, y: 345.6 },
-  { x: 716.8, y: 345.6 },
-  { x: 716.8, y: 241.92 },
-  { x: 972.8, y: 241.92 },
-  { x: 972.8, y: 552.96 },
-  { x: 559.104, y: 552.96 },
-  { x: 559.104, y: 449.28 },
-  { x: 435.2, y: 449.28 },
-  { x: 435.2, y: 518.4 }
-];
+const PC_BASE_WAYPOINTS = MAP_CONFIGS.easy.waypoints;
+
+function getCurrentMapConfig() {
+  return MAP_CONFIGS[gameState.mapId] || MAP_CONFIGS.easy;
+}
+
+function syncBodyMapBackground() {
+  const cfg = getCurrentMapConfig();
+  document.body.style.backgroundColor = cfg.bgColor;
+}
 
 function resizeCanvas() {
   const container = document.getElementById('canvas-container');
@@ -1303,8 +1397,9 @@ function resizeCanvas() {
   gameState.pathWidth = PC_BASE_PATH_WIDTH * worldScale;
   gameState.rangeUnitScale = PC_BASE_RANGE_SCALE * worldScale;
 
+  const activeWaypoints = getCurrentMapConfig().waypoints;
   const oldWaypoints = gameState.waypoints;
-  gameState.waypoints = PC_BASE_WAYPOINTS.map(pt => ({
+  gameState.waypoints = activeWaypoints.map(pt => ({
     x: worldOffsetX + pt.x * worldScale,
     y: worldOffsetY + pt.y * worldScale
   }));
@@ -2012,7 +2107,8 @@ function drawEnemyCharacter(c, enemy, time = 0) {
 }
 
 function drawMap(time) {
-  ctx.fillStyle = '#fdfbf7';
+  const mapCfg = getCurrentMapConfig();
+  ctx.fillStyle = mapCfg.bgColor;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
@@ -4118,6 +4214,56 @@ document.getElementById('btn-pull-10').onclick = () => executeGacha(10, false);
 document.getElementById('btn-pull-lucky').onclick = () => executeGacha(1, true);
 
 // ==========================================
+// マップ選択機能（かんたん / ふつう / むずかしい）
+// ==========================================
+function updateMapSelectionBadges() {
+  const mapIds = ['easy', 'normal', 'hard'];
+  mapIds.forEach(id => {
+    const badge = document.getElementById(`badge-map-${id}`);
+    if (badge) {
+      if (gameState.mapId === id) badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+    }
+  });
+}
+
+function selectMapDifficulty(newMapId) {
+  if (!MAP_CONFIGS[newMapId]) return;
+  gameState.mapId = newMapId;
+  syncBodyMapBackground();
+  updateMapSelectionBadges();
+
+  gameState.placedUnits = [];
+  gameState.traps = [];
+  gameState.enemies = [];
+  gameState.projectiles = [];
+  gameState.effects = [];
+  gameState.floatingTexts = [];
+  gameState.selectedSlotIndex = null;
+  document.getElementById('placement-banner').classList.add('hidden');
+  closeInspector();
+
+  resizeCanvas();
+  startWave(1);
+  updateTopUI();
+  soundEngine.play('place');
+  document.getElementById('modal-map').classList.add('hidden');
+  showToast(`🗺️ マップ「${MAP_CONFIGS[newMapId].label}」に変更しました！`);
+}
+
+document.getElementById('btn-open-map').onclick = () => {
+  closeInspector();
+  updateMapSelectionBadges();
+  document.getElementById('modal-map').classList.remove('hidden');
+};
+document.getElementById('btn-close-map').onclick = () => {
+  document.getElementById('modal-map').classList.add('hidden');
+};
+document.getElementById('btn-select-map-easy').onclick = () => selectMapDifficulty('easy');
+document.getElementById('btn-select-map-normal').onclick = () => selectMapDifficulty('normal');
+document.getElementById('btn-select-map-hard').onclick = () => selectMapDifficulty('hard');
+
+// ==========================================
 // 保存（セーブ）・ロード機能
 // ==========================================
 function getAllSavedSlots() {
@@ -4144,6 +4290,7 @@ function createSaveSnapshot() {
   const remainingLuckMs = Math.max(0, gameState.luckBoostEndTime - Date.now());
   return {
     savedAt: Date.now(),
+    mapId: gameState.mapId,
     wave: Math.max(1, gameState.wave),
     bestWave: Math.max(1, gameState.bestWave),
     money: gameState.money,
@@ -4170,6 +4317,15 @@ function createSaveSnapshot() {
 function applySaveSnapshot(data) {
   gameState.isGameOver = false;
   document.getElementById('modal-gameover').classList.add('hidden');
+
+  if (data.mapId && MAP_CONFIGS[data.mapId]) {
+    gameState.mapId = data.mapId;
+  } else {
+    gameState.mapId = 'easy';
+  }
+  syncBodyMapBackground();
+  updateMapSelectionBadges();
+  resizeCanvas();
 
   gameState.ownedUnits = data.ownedUnits && typeof data.ownedUnits === 'object'
     ? JSON.parse(JSON.stringify(data.ownedUnits))
@@ -4386,6 +4542,8 @@ document.getElementById('btn-skip-jump').onclick = () => {
 };
 
 window.onload = function () {
+  syncBodyMapBackground();
+  updateMapSelectionBadges();
   resizeCanvas();
   populateGachaRates();
   updateShopUI();
@@ -4490,240 +4648,162 @@ document.getElementById('btn-next-wave').onclick = () => {
   advanceToNextWaveKeepEnemies(false);
 };
 
-// ==========================================
-// 協力プレイ（PeerJS WebRTC P2P通信）
-// ==========================================
-const coopState = {
-  peer: null,
-  conn: null,
-  isHost: false,
-  connected: false,
-  roomCode: '',
-  myId: Math.random().toString(36).slice(2, 8)
+document.getElementById('btn-sound').onclick = () => {
+  soundEngine.enabled = !soundEngine.enabled;
+  document.getElementById('btn-sound').textContent = soundEngine.enabled ? '🔊' : '🔇';
+  showToast(soundEngine.enabled ? '効果音 ON' : '効果音 OFF');
 };
 
-function sendCoopMessage(payload) {
-  if (!coopState.conn || !coopState.connected) return;
-  try {
-    coopState.conn.send(payload);
-  } catch (e) {}
-}
-
-function sendCoopWaveSync() {
-  if (!coopState.connected) return;
-  sendCoopMessage({
-    type: 'syncWave',
-    wave: gameState.wave,
-    queue: [...gameState.waveQueue],
-    totalEnemies: gameState.waveTotalEnemies,
-    spawnedCount: gameState.waveSpawnedCount,
-    defeatedOrPassed: gameState.waveDefeatedOrPassed
-  });
-}
+const coopState = {
+  myId: 'p_' + Math.random().toString(36).slice(2, 9),
+  peer: null,
+  conn: null,
+  role: null,
+  roomCode: '',
+  connected: false
+};
 
 function screenToWorldPos(sx, sy) {
-  const scale = gameState.worldScale || 1;
+  const s = gameState.worldScale || 0.9;
   return {
-    wx: (sx - gameState.worldOffsetX) / scale,
-    wy: (sy - gameState.worldOffsetY) / scale
+    wx: (sx - gameState.worldOffsetX) / s,
+    wy: (sy - gameState.worldOffsetY) / s
   };
 }
 
 function worldToScreenPos(wx, wy) {
-  const scale = gameState.worldScale || 1;
+  const s = gameState.worldScale || 0.9;
   return {
-    x: gameState.worldOffsetX + wx * scale,
-    y: gameState.worldOffsetY + wy * scale
+    x: gameState.worldOffsetX + wx * s,
+    y: gameState.worldOffsetY + wy * s
   };
 }
 
-function makePeerIdFromPassphrase(passphrase) {
-  const clean = passphrase.trim().toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < clean.length; i++) {
-    hash = ((hash << 5) - hash + clean.charCodeAt(i)) | 0;
-  }
-  const hex = Math.abs(hash).toString(16);
-  const safeAscii = encodeURIComponent(clean).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 28);
-  return `egg-td-coop-${safeAscii}-${hex}`;
-}
-
-function updateCoopUI(statusText, isConnected = false) {
-  coopState.connected = isConnected;
-  const statusEl = document.getElementById('coop-status-text');
+function updateCoopStatusUI(statusText, isConnected) {
+  coopState.connected = !!isConnected;
+  const textEl = document.getElementById('coop-status-text');
   const dotEl = document.getElementById('coop-active-dot');
   const discBtn = document.getElementById('btn-coop-disconnect');
-  const hostBtn = document.getElementById('btn-coop-host');
-  const joinBtn = document.getElementById('btn-coop-join');
   const commentBtn = document.getElementById('btn-coop-comment');
-
-  if (statusEl) {
-    statusEl.textContent = statusText;
-    statusEl.className = isConnected ? 'text-emerald-600' : 'text-slate-600';
-  }
+  const commentFeed = document.getElementById('coop-comment-feed');
+  if (textEl) textEl.textContent = statusText;
   if (dotEl) {
     if (isConnected) dotEl.classList.remove('hidden');
     else dotEl.classList.add('hidden');
   }
   if (discBtn) {
-    if (isConnected || coopState.peer) discBtn.classList.remove('hidden');
+    if (coopState.peer || isConnected) discBtn.classList.remove('hidden');
     else discBtn.classList.add('hidden');
   }
   if (commentBtn) {
     if (isConnected) commentBtn.classList.remove('hidden');
     else commentBtn.classList.add('hidden');
   }
-  if (hostBtn) hostBtn.disabled = isConnected;
-  if (joinBtn) joinBtn.disabled = isConnected;
-
-  if (!isConnected) {
-    const commentModal = document.getElementById('modal-coop-comment');
-    if (commentModal) commentModal.classList.add('hidden');
+  if (commentFeed) {
+    if (isConnected) commentFeed.classList.remove('hidden');
+    else {
+      commentFeed.classList.add('hidden');
+      commentFeed.innerHTML = '';
+    }
   }
 }
 
-function displayCoopCommentBubble(text, senderLabel) {
+function showCoopCommentBubble(text, isSelf = false) {
   const feed = document.getElementById('coop-comment-feed');
   if (!feed) return;
   feed.classList.remove('hidden');
 
   const bubble = document.createElement('div');
-  bubble.className = 'sketch-box px-3.5 py-2 bg-white/95 text-slate-900 font-extrabold text-xs sm:text-sm animate-pop shadow-lg flex items-center gap-1.5';
-  bubble.innerHTML = `<span class="text-purple-600">${senderLabel}:</span><span>${text}</span>`;
+  bubble.className = `px-3.5 py-1.5 rounded-2xl border-2 border-slate-800 shadow-lg text-xs sm:text-sm font-extrabold animate-pop max-w-[85vw] break-words ${
+    isSelf ? 'bg-amber-200 text-slate-900' : 'bg-white text-slate-900'
+  }`;
+  bubble.textContent = isSelf ? `あなた: ${text}` : `パートナー: ${text}`;
   feed.appendChild(bubble);
 
   setTimeout(() => {
-    bubble.remove();
-    if (feed.children.length === 0) {
-      feed.classList.add('hidden');
-    }
+    bubble.style.transition = 'opacity 0.25s ease';
+    bubble.style.opacity = '0';
+    setTimeout(() => {
+      bubble.remove();
+    }, 260);
   }, 3000);
 }
 
-function submitCoopComment() {
-  if (!coopState.connected) {
-    showToast('協力プレイ接続中のみコメントできます');
-    return;
-  }
-  const input = document.getElementById('input-coop-comment');
-  if (!input) return;
-  const text = input.value.trim();
-  if (!text) return;
-
-  input.value = '';
-  document.getElementById('modal-coop-comment').classList.add('hidden');
-
-  displayCoopCommentBubble(text, '自分');
-  sendCoopMessage({
-    type: 'coopComment',
-    text: text
-  });
+function sendCoopMessage(payload) {
+  if (!coopState.conn || !coopState.conn.open) return;
+  try {
+    coopState.conn.send(payload);
+  } catch (e) {}
 }
 
-document.getElementById('btn-coop-comment').onclick = () => {
-  if (!coopState.connected) return;
-  document.getElementById('modal-coop-comment').classList.remove('hidden');
-  setTimeout(() => document.getElementById('input-coop-comment').focus(), 50);
-};
-
-document.getElementById('btn-close-coop-comment').onclick = () => {
-  document.getElementById('modal-coop-comment').classList.add('hidden');
-};
-
-document.getElementById('btn-send-coop-comment').onclick = submitCoopComment;
-
-document.getElementById('input-coop-comment').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    submitCoopComment();
-  }
-});
-
-function sendCoopSpawnSync(enemyTypeId) {
-  if (!coopState.connected) return;
-  sendCoopMessage({
-    type: 'spawnEnemy',
-    enemyTypeId: enemyTypeId,
-    wave: gameState.wave,
-    spawnedCount: gameState.waveSpawnedCount,
-    totalEnemies: gameState.waveTotalEnemies
-  });
-}
-
-function cleanupCoopConnection(silent = false) {
-  if (coopState.conn) {
-    try { coopState.conn.close(); } catch (e) {}
-    coopState.conn = null;
-  }
-  if (coopState.peer) {
-    try { coopState.peer.destroy(); } catch (e) {}
-    coopState.peer = null;
-  }
-  coopState.isHost = false;
-  updateCoopUI('未接続（ソロプレイ中）', false);
-  if (!silent) {
-    showToast('🤝 協力プレイを切断しました');
+function sendCoopWaveSync() {
+  if (!coopState.conn || !coopState.conn.open) return;
+  if (coopState.role === 'host') {
+    sendCoopMessage({
+      type: 'syncWaveStart',
+      wave: gameState.wave,
+      queue: [...gameState.waveQueue]
+    });
   }
 }
 
-function sendFullCoopSync() {
-  const serializedUnits = gameState.placedUnits.map(u => {
-    const wp = screenToWorldPos(u.x, u.y);
-    return {
-      uid: u.uid || `${coopState.myId}_${u.id}`,
-      typeId: u.typeId,
-      wx: wp.wx,
-      wy: wp.wy,
-      level: u.level
-    };
-  });
-  sendCoopMessage({
-    type: 'fullSync',
-    wave: gameState.wave,
-    baseHp: gameState.baseHp,
-    baseMaxHp: gameState.baseMaxHp,
-    gameSpeed: gameState.gameSpeed,
-    waveQueue: [...gameState.waveQueue],
-    waveTotalEnemies: gameState.waveTotalEnemies,
-    waveSpawnedCount: gameState.waveSpawnedCount,
-    units: serializedUnits
-  });
+function sendCoopSpawnSync(typeId) {
+  if (!coopState.conn || !coopState.conn.open) return;
+  if (coopState.role === 'host') {
+    sendCoopMessage({
+      type: 'spawnEnemy',
+      typeId: typeId
+    });
+  }
 }
 
-function resetBattleToWaveOneForCoop() {
+function resetForCoopStart() {
   gameState.isGameOver = false;
-  document.getElementById('modal-gameover').classList.add('hidden');
-  gameState.baseMaxHp = 200;
   gameState.baseHp = 200;
+  gameState.baseMaxHp = 200;
+  gameState.placedUnits = [];
   gameState.traps = [];
   gameState.enemies = [];
   gameState.projectiles = [];
   gameState.effects = [];
   gameState.floatingTexts = [];
+  gameState.selectedSlotIndex = null;
+  document.getElementById('placement-banner').classList.add('hidden');
+  document.getElementById('modal-gameover').classList.add('hidden');
   closeInspector();
   startWave(1, null, true);
   updateTopUI();
 }
 
-function handleCoopMessage(data) {
-  if (!data || typeof data !== 'object') return;
+function handleCoopMessage(msg) {
+  if (!msg || !msg.type) return;
 
-  if (data.type === 'coopComment') {
-    if (typeof data.text === 'string' && data.text.trim()) {
-      displayCoopCommentBubble(data.text.trim(), '相手');
+  if (msg.type === 'coopComment') {
+    if (typeof msg.text === 'string' && msg.text.trim()) {
+      showCoopCommentBubble(msg.text.trim(), false);
+      soundEngine.play('place');
     }
-  } else if (data.type === 'placeUnit') {
-    if (!UNIT_TYPES[data.typeId]) return;
-    if (gameState.placedUnits.some(u => u.uid === data.uid)) return;
-    const pos = worldToScreenPos(Number(data.wx) || 0, Number(data.wy) || 0);
+    return;
+  }
+
+  if (msg.type === 'coopStart') {
+    resetForCoopStart();
+    showToast('🤝 協力プレイ開始！ウェーブ1から一緒に防衛しよう！');
+    return;
+  }
+
+  if (msg.type === 'placeUnit') {
+    if (!UNIT_TYPES[msg.typeId]) return;
+    if (gameState.placedUnits.some(u => u.uid && u.uid === msg.uid)) return;
+    const screenPos = worldToScreenPos(msg.wx, msg.wy);
     gameState.placedUnits.push({
       id: placedUnitIdCounter++,
-      uid: data.uid,
+      uid: msg.uid,
       ownerPeer: 'partner',
-      typeId: data.typeId,
-      x: pos.x,
-      y: pos.y,
-      level: UNIT_TYPES[data.typeId].noLevel ? MAX_UNIT_LEVEL : Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || 1)),
+      typeId: msg.typeId,
+      x: screenPos.x,
+      y: screenPos.y,
+      level: UNIT_TYPES[msg.typeId].noLevel ? MAX_UNIT_LEVEL : (Number(msg.level) || 1),
       cooldown: 0,
       attackAnim: 0,
       downTimer: 0,
@@ -4731,30 +4811,34 @@ function handleCoopMessage(data) {
       totalDamage: 0
     });
     soundEngine.play('place');
-    addEffect('hit', pos.x, pos.y, UNIT_TYPES[data.typeId].rarityColor, 26);
+    addEffect('hit', screenPos.x, screenPos.y, UNIT_TYPES[msg.typeId].rarityColor, 26);
     updateTopUI();
-  } else if (data.type === 'upgradeUnit') {
-    const target = gameState.placedUnits.find(u => u.uid === data.uid);
+    return;
+  }
+
+  if (msg.type === 'upgradeUnit') {
+    const target = gameState.placedUnits.find(u => u.uid === msg.uid);
     if (target) {
-      target.level = UNIT_TYPES[target.typeId].noLevel ? MAX_UNIT_LEVEL : Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(data.level) || (target.level + 1)));
+      target.level = Math.max(target.level, Number(msg.level) || target.level + 1);
       soundEngine.play('upgrade');
       addEffect('hit', target.x, target.y, '#10b981', 30);
-      if (gameState.inspectedUnitId === target.id) {
-        refreshInspector();
-      }
-      updateTopUI();
+      if (gameState.inspectedUnitId === target.id) refreshInspector();
     }
-  } else if (data.type === 'removeUnit') {
-    const idx = gameState.placedUnits.findIndex(u => u.uid === data.uid);
+    return;
+  }
+
+  if (msg.type === 'removeUnit') {
+    const idx = gameState.placedUnits.findIndex(u => u.uid === msg.uid);
     if (idx !== -1) {
       const removed = gameState.placedUnits[idx];
       gameState.placedUnits.splice(idx, 1);
-      if (gameState.inspectedUnitId === removed.id) {
-        closeInspector();
-      }
+      if (gameState.inspectedUnitId === removed.id) closeInspector();
       updateTopUI();
     }
-  } else if (data.type === 'detonateBomb') {
+    return;
+  }
+
+  if (msg.type === 'detonateBomb') {
     const bombs = gameState.placedUnits.filter(u => u.typeId === 'bomb');
     if (bombs.length > 0) {
       soundEngine.play('explosion');
@@ -4766,186 +4850,91 @@ function handleCoopMessage(data) {
       }
       const enemiesSnapshot = [...gameState.enemies];
       for (const enemy of enemiesSnapshot) {
-        if (enemy.hp > 0) {
-          damageEnemy(enemy, totalExplosionDamage, null);
-        }
+        if (enemy.hp > 0) damageEnemy(enemy, totalExplosionDamage, null);
       }
       const removedIds = new Set(bombs.map(b => b.id));
       gameState.placedUnits = gameState.placedUnits.filter(u => !removedIds.has(u.id));
-      if (gameState.inspectedUnitId && removedIds.has(gameState.inspectedUnitId)) {
-        closeInspector();
-      }
       updateBombActionButton();
       updateTopUI();
     }
-  } else if (data.type === 'syncWave') {
-    const targetWave = Math.max(1, Math.floor(Number(data.wave) || 1));
-    const q = Array.isArray(data.queue) ? data.queue.filter(id => ENEMY_TYPES[id]) : buildWaveQueue(targetWave);
-    gameState.wave = targetWave;
-    gameState.waveQueue = q;
-    gameState.waveTotalEnemies = Number.isFinite(Number(data.totalEnemies)) ? Number(data.totalEnemies) : (q.length + gameState.enemies.length);
-    gameState.waveSpawnedCount = Number.isFinite(Number(data.spawnedCount)) ? Number(data.spawnedCount) : 0;
-    gameState.waveDefeatedOrPassed = Number.isFinite(Number(data.defeatedOrPassed)) ? Number(data.defeatedOrPassed) : 0;
-    gameState.isWaveActive = true;
-    updateWaveProgress();
-    updateTopUI();
-  } else if (data.type === 'spawnEnemy') {
-    if (!ENEMY_TYPES[data.enemyTypeId]) return;
-    const msgWave = Math.max(1, Math.floor(Number(data.wave) || gameState.wave));
-    if (msgWave !== gameState.wave) {
-      gameState.wave = msgWave;
-      gameState.enemies = [];
-    }
-    spawnEnemy(data.enemyTypeId);
-    if (Number.isFinite(Number(data.spawnedCount))) {
-      gameState.waveSpawnedCount = Number(data.spawnedCount);
-    } else {
+    return;
+  }
+
+  if (msg.type === 'syncWaveStart') {
+    startWave(Number(msg.wave) || 1, Array.isArray(msg.queue) ? msg.queue : null, true);
+    return;
+  }
+
+  if (msg.type === 'spawnEnemy') {
+    if (coopState.role !== 'host' && msg.typeId) {
+      spawnEnemy(msg.typeId);
       gameState.waveSpawnedCount++;
     }
-    if (Number.isFinite(Number(data.totalEnemies)) && Number(data.totalEnemies) > 0) {
-      gameState.waveTotalEnemies = Number(data.totalEnemies);
-    }
-    if (Array.isArray(gameState.waveQueue) && gameState.waveQueue.length > 0 && gameState.waveQueue[0] === data.enemyTypeId) {
-      gameState.waveQueue.shift();
-    }
-    gameState.isWaveActive = true;
-    updateTopUI();
-  } else if (data.type === 'setSpeed') {
-    if ([1, 2, 3].includes(data.speed)) {
-      gameState.gameSpeed = data.speed;
-      document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
-    }
-  } else if (data.type === 'jumpWave') {
-    jumpToWave(data.wave, true);
-  } else if (data.type === 'nextWaveKeepEnemies') {
-    const targetWave = Math.max(1, Math.floor(Number(data.wave) || (gameState.wave + 1)));
-    gameState.wave = targetWave;
-    if (Array.isArray(data.queue)) {
-      gameState.waveQueue = data.queue.filter(id => ENEMY_TYPES[id]);
-    }
-    gameState.waveTotalEnemies = Number.isFinite(Number(data.totalEnemies))
-      ? Number(data.totalEnemies)
-      : (gameState.enemies.length + gameState.waveQueue.length);
-    gameState.waveSpawnedCount = Number.isFinite(Number(data.spawnedCount))
-      ? Number(data.spawnedCount)
-      : gameState.enemies.length;
-    gameState.waveDefeatedOrPassed = 0;
-    gameState.waveProgress = 0;
-    gameState.isWaveActive = true;
-    updateTopUI();
-  } else if (data.type === 'restartGame') {
-    gameState.isGameOver = false;
-    gameState.baseHp = 200;
-    gameState.baseMaxHp = 200;
-    gameState.placedUnits = [];
-    gameState.traps = [];
-    gameState.enemies = [];
-    gameState.projectiles = [];
-    gameState.effects = [];
-    gameState.floatingTexts = [];
-    gameState.selectedSlotIndex = null;
-    document.getElementById('placement-banner').classList.add('hidden');
-    document.getElementById('modal-gameover').classList.add('hidden');
-    renderEquipSlots();
-    startWave(1, null, true);
-    updateTopUI();
-  } else if (data.type === 'fullSync') {
-    gameState.isGameOver = false;
-    document.getElementById('modal-gameover').classList.add('hidden');
-    gameState.baseMaxHp = 200;
-    gameState.baseHp = 200;
-    if ([1, 2, 3].includes(data.gameSpeed)) {
-      gameState.gameSpeed = data.gameSpeed;
-      document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
-    }
-    const existingLocal = gameState.placedUnits.map(u => {
-      const wp = screenToWorldPos(u.x, u.y);
-      return {
-        uid: u.uid || `${coopState.myId}_${u.id}`,
-        typeId: u.typeId,
-        wx: wp.wx,
-        wy: wp.wy,
-        level: u.level
-      };
-    });
+    return;
+  }
 
-    gameState.placedUnits = [];
+  if (msg.type === 'jumpWave') {
     gameState.traps = [];
     gameState.enemies = [];
     gameState.projectiles = [];
     gameState.effects = [];
     gameState.floatingTexts = [];
     closeInspector();
+    startWave(Number(msg.wave) || 1, Array.isArray(msg.queue) ? msg.queue : null, true);
+    return;
+  }
 
-    if (Array.isArray(data.units)) {
-      data.units.forEach(ru => {
-        if (!UNIT_TYPES[ru.typeId]) return;
-        const pos = worldToScreenPos(Number(ru.wx) || 0, Number(ru.wy) || 0);
-        gameState.placedUnits.push({
-          id: placedUnitIdCounter++,
-          uid: ru.uid,
-          ownerPeer: 'partner',
-          typeId: ru.typeId,
-          x: pos.x,
-          y: pos.y,
-          level: UNIT_TYPES[ru.typeId].noLevel ? MAX_UNIT_LEVEL : Math.max(1, Math.min(MAX_UNIT_LEVEL, Number(ru.level) || 1)),
-          cooldown: 0,
-          attackAnim: 0,
-          downTimer: 0,
-          kills: 0,
-          totalDamage: 0
-        });
-      });
+  if (msg.type === 'nextWaveKeepEnemies') {
+    const nextWave = Math.max(1, Number(msg.wave) || (gameState.wave + 1));
+    gameState.wave = nextWave;
+    if (Array.isArray(msg.queue)) {
+      gameState.waveQueue = [...msg.queue];
     }
-
-    startWave(1, null, true);
+    if (typeof msg.totalEnemies === 'number') {
+      gameState.waveTotalEnemies = msg.totalEnemies;
+    }
+    if (typeof msg.spawnedCount === 'number') {
+      gameState.waveSpawnedCount = msg.spawnedCount;
+    }
+    gameState.waveDefeatedOrPassed = 0;
+    gameState.waveProgress = 0;
+    gameState.spawnTimer = Math.min(gameState.spawnTimer || 0.25, 0.25);
+    gameState.isWaveActive = true;
     updateTopUI();
+    soundEngine.play('place');
+    showToast(`⏭️ パートナーがウェーブ ${nextWave} へ進行！`);
+    return;
+  }
 
-    existingLocal.forEach(lu => {
-      if (!gameState.placedUnits.some(u => u.uid === lu.uid)) {
-        const pos = worldToScreenPos(lu.wx, lu.wy);
-        gameState.placedUnits.push({
-          id: placedUnitIdCounter++,
-          uid: lu.uid,
-          ownerPeer: 'self',
-          typeId: lu.typeId,
-          x: pos.x,
-          y: pos.y,
-          level: lu.level,
-          cooldown: 0,
-          attackAnim: 0,
-          downTimer: 0,
-          kills: 0,
-          totalDamage: 0
-        });
-        sendCoopMessage({
-          type: 'placeUnit',
-          uid: lu.uid,
-          typeId: lu.typeId,
-          wx: lu.wx,
-          wy: lu.wy,
-          level: lu.level
-        });
-      }
-    });
-    updateTopUI();
+  if (msg.type === 'setSpeed') {
+    if ([1, 2, 3].includes(msg.speed)) {
+      gameState.gameSpeed = msg.speed;
+      document.getElementById('btn-speed').textContent = `⏩ ${gameState.gameSpeed}x`;
+    }
+    return;
+  }
+
+  if (msg.type === 'restartGame') {
+    resetForCoopStart();
+    showToast('パートナーがウェーブ1から再スタートしました！');
   }
 }
 
-function setupPeerConnection(conn, isHost) {
+function attachCoopConnection(conn, role) {
   coopState.conn = conn;
-  coopState.isHost = isHost;
+  coopState.role = role;
 
   conn.on('open', () => {
-    updateCoopUI(`接続中（合言葉: ${coopState.roomCode}）`, true);
-    resetBattleToWaveOneForCoop();
-    if (isHost) {
-      sendFullCoopSync();
-    } else {
-      sendFullCoopSync();
-    }
+    updateCoopStatusUI(`接続中（合言葉: ${coopState.roomCode}）`, true);
     document.getElementById('modal-coop').classList.add('hidden');
-    showToast('🤝 2人協力プレイがスタート！（ウェーブ1から開始）');
+    if (role === 'host') {
+      resetForCoopStart();
+      sendCoopMessage({ type: 'coopStart' });
+      showToast('🤝 相手が参加しました！ウェーブ1から協力プレイ開始！');
+    } else {
+      resetForCoopStart();
+      showToast('🤝 部屋に接続しました！ウェーブ1から協力プレイ開始！');
+    }
   });
 
   conn.on('data', (data) => {
@@ -4953,14 +4942,35 @@ function setupPeerConnection(conn, isHost) {
   });
 
   conn.on('close', () => {
-    updateCoopUI('相手との接続が切れました', false);
     coopState.conn = null;
-    showToast('🤝 相手との協力通信が切れました');
+    updateCoopStatusUI('切断されました', false);
+    showToast('協力プレイの通信が切れました');
   });
 
   conn.on('error', () => {
-    updateCoopUI('通信エラーが発生しました', false);
+    coopState.conn = null;
+    updateCoopStatusUI('通信エラー', false);
   });
+}
+
+function disconnectCoop() {
+  if (coopState.conn) {
+    try { coopState.conn.close(); } catch (e) {}
+    coopState.conn = null;
+  }
+  if (coopState.peer) {
+    try { coopState.peer.destroy(); } catch (e) {}
+    coopState.peer = null;
+  }
+  coopState.role = null;
+  coopState.roomCode = '';
+  updateCoopStatusUI('未接続（ソロプレイ中）', false);
+  showToast('協力プレイを終了しました');
+}
+
+function makeRoomPeerId(code) {
+  const safe = encodeURIComponent(code.trim().toLowerCase()).replace(/%/g, '_');
+  return `tamago_coop_room_${safe}`;
 }
 
 document.getElementById('btn-open-coop').onclick = () => {
@@ -4983,32 +4993,30 @@ document.getElementById('btn-coop-host').onclick = () => {
     showToast('通信ライブラリの読み込みに失敗しました');
     return;
   }
-  cleanupCoopConnection(true);
+  disconnectCoop();
   coopState.roomCode = code;
-  coopState.isHost = true;
-  const hostId = makePeerIdFromPassphrase(code);
-  updateCoopUI(`「${code}」で部屋を作成中...`, false);
+  coopState.role = 'host';
+  updateCoopStatusUI(`部屋「${code}」を作成中...`, false);
 
-  const peer = new Peer(hostId);
+  const peer = new Peer(makeRoomPeerId(code));
   coopState.peer = peer;
 
   peer.on('open', () => {
-    updateCoopUI(`待機中... 相手が「${code}」で参加するのを待っています`, false);
-    showToast(`🏠 合言葉「${code}」の部屋を作りました！`);
+    updateCoopStatusUI(`待機中...（合言葉: ${code}）`, false);
+    showToast(`🏠 部屋「${code}」を作りました！相手に同じ合言葉を入力してもらってください`);
   });
 
-  peer.on('connection', (conn) => {
-    setupPeerConnection(conn, true);
+  peer.on('connection', (incomingConn) => {
+    attachCoopConnection(incomingConn, 'host');
   });
 
   peer.on('error', (err) => {
     if (err && err.type === 'unavailable-id') {
-      updateCoopUI('そのあいことばの部屋は既に存在します（「部屋に参加」を試してください）', false);
-      showToast('既に同じ合言葉の部屋があります！');
+      showToast('その合言葉の部屋はすでに使われています。別の合言葉にするか「参加」を押してください');
     } else {
-      updateCoopUI('部屋の作成に失敗しました。再試行してください', false);
-      showToast('通信エラーが発生しました');
+      showToast('通信エラーが発生しました。時間をおいてお試しください');
     }
+    updateCoopStatusUI('未接続（ソロプレイ中）', false);
   });
 };
 
@@ -5022,86 +5030,132 @@ document.getElementById('btn-coop-join').onclick = () => {
     showToast('通信ライブラリの読み込みに失敗しました');
     return;
   }
-  cleanupCoopConnection(true);
+  disconnectCoop();
   coopState.roomCode = code;
-  coopState.isHost = false;
-  const targetHostId = makePeerIdFromPassphrase(code);
-  updateCoopUI(`「${code}」の部屋に接続中...`, false);
+  coopState.role = 'guest';
+  updateCoopStatusUI(`部屋「${code}」に接続中...`, false);
 
   const peer = new Peer();
   coopState.peer = peer;
 
   peer.on('open', () => {
-    const conn = peer.connect(targetHostId, { reliable: true });
-    setupPeerConnection(conn, false);
+    const conn = peer.connect(makeRoomPeerId(code), { reliable: true });
+    attachCoopConnection(conn, 'guest');
   });
 
   peer.on('error', () => {
-    updateCoopUI(`「${code}」の部屋が見つかりません。先に部屋を作ってください`, false);
-    showToast('部屋が見つかりませんでした！');
+    showToast(`部屋「${code}」が見つかりません。相手が「部屋を作る」を押しているか確認してください`);
+    updateCoopStatusUI('未接続（ソロプレイ中）', false);
   });
 };
 
-document.getElementById('btn-coop-disconnect').onclick = () => {
-  cleanupCoopConnection(false);
+document.getElementById('btn-coop-disconnect').onclick = disconnectCoop;
+
+document.getElementById('btn-coop-comment').onclick = () => {
+  if (!coopState.connected) {
+    showToast('協力プレイ接続中に使えます');
+    return;
+  }
+  document.getElementById('input-coop-comment').value = '';
+  document.getElementById('modal-coop-comment').classList.remove('hidden');
+  setTimeout(() => document.getElementById('input-coop-comment').focus(), 50);
 };
 
-// ==========================================
-// キャラクター取引システム
-// ==========================================
+document.getElementById('btn-close-coop-comment').onclick = () => {
+  document.getElementById('modal-coop-comment').classList.add('hidden');
+};
+
+function submitCoopComment() {
+  const input = document.getElementById('input-coop-comment');
+  const text = input.value.trim();
+  if (!text) {
+    showToast('コメントを入力してください！');
+    return;
+  }
+  if (!coopState.connected) {
+    showToast('協力プレイの通信が切断されています');
+    return;
+  }
+  sendCoopMessage({ type: 'coopComment', text: text });
+  showCoopCommentBubble(text, true);
+  soundEngine.play('place');
+  input.value = '';
+  document.getElementById('modal-coop-comment').classList.add('hidden');
+}
+
+document.getElementById('btn-send-coop-comment').onclick = submitCoopComment;
+document.getElementById('input-coop-comment').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitCoopComment();
+  }
+});
+
 const tradeState = {
   peer: null,
   conn: null,
   role: null,
   code: '',
-  connected: false,
-  isOpen: false,
+  active: false,
   myOffer: [],
   partnerOffer: [],
   myOk: false,
   partnerOk: false,
-  honeyCountOnMine: 0,
-  honeyCountOnPartner: 0,
   searchQuery: '',
-  completed: false,
-  syncInterval: null
+  honeyUnlockedByMe: false,
+  myHoneyCount: 0,
+  partnerHoneyCount: 0
 };
 
-function drawTradeIconsStatic() {
-  const hCanvas = document.getElementById('trade-header-icon');
-  if (hCanvas) {
-    const hctx = hCanvas.getContext('2d');
-    hctx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+function initTradeDecorIcons() {
+  const headerCanvas = document.getElementById('trade-header-icon');
+  if (headerCanvas) {
+    const hctx = headerCanvas.getContext('2d');
+    hctx.clearRect(0, 0, 26, 26);
     drawUnitCharacter(hctx, 'normal', 13, 14, 9, 0);
   }
-  const cCanvas = document.getElementById('trade-center-icon');
-  if (cCanvas) {
-    const cctx = cCanvas.getContext('2d');
-    cctx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+  const centerCanvas = document.getElementById('trade-center-icon');
+  if (centerCanvas) {
+    const cctx = centerCanvas.getContext('2d');
+    cctx.clearRect(0, 0, 44, 44);
     drawTradeExchangeBadge(cctx, 22, 22, 14);
   }
 }
 
-function makeTradePeerId(code, role) {
-  const clean = code.trim().toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < clean.length; i++) {
-    hash = ((hash << 5) - hash + clean.charCodeAt(i)) | 0;
-  }
-  const hex = Math.abs(hash).toString(16);
-  const safeAscii = encodeURIComponent(clean).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
-  return `egg-td-trade-${role}-${safeAscii}-${hex}`;
+function updateTradeIndicator() {
+  const dot = document.getElementById('trade-active-dot');
+  if (!dot) return;
+  if (tradeState.active) dot.classList.remove('hidden');
+  else dot.classList.add('hidden');
 }
 
-function clearTradeSyncTimer() {
-  if (tradeState.syncInterval) {
-    clearInterval(tradeState.syncInterval);
-    tradeState.syncInterval = null;
-  }
+function sendTradeMsg(payload) {
+  if (!tradeState.conn || !tradeState.conn.open) return;
+  try {
+    tradeState.conn.send(payload);
+  } catch (e) {}
 }
 
-function cleanupTradeConnection() {
-  clearTradeSyncTimer();
+function getAvailableTradeCount(typeId) {
+  const owned = gameState.ownedUnits[typeId];
+  if (!owned || owned.count <= 0) return 0;
+  const offered = tradeState.myOffer.filter(id => id === typeId).length;
+  return Math.max(0, owned.count - offered);
+}
+
+function resetTradeOfferState() {
+  tradeState.myOffer = [];
+  tradeState.partnerOffer = [];
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  tradeState.myHoneyCount = 0;
+  tradeState.partnerHoneyCount = 0;
+}
+
+function closeTradeSession(notifyPartner = false, reasonText = '取引を終了しました') {
+  if (notifyPartner && tradeState.conn && tradeState.conn.open) {
+    sendTradeMsg({ type: 'tradeCancel' });
+  }
   if (tradeState.conn) {
     try { tradeState.conn.close(); } catch (e) {}
     tradeState.conn = null;
@@ -5112,257 +5166,208 @@ function cleanupTradeConnection() {
   }
   tradeState.role = null;
   tradeState.code = '';
-  tradeState.connected = false;
-  tradeState.isOpen = false;
-  tradeState.myOffer = [];
-  tradeState.partnerOffer = [];
-  tradeState.myOk = false;
-  tradeState.partnerOk = false;
-  tradeState.honeyCountOnMine = 0;
-  tradeState.honeyCountOnPartner = 0;
-  tradeState.completed = false;
+  tradeState.active = false;
+  resetTradeOfferState();
+  updateTradeIndicator();
 
-  const waitBox = document.getElementById('trade-waiting-box');
-  if (waitBox) waitBox.classList.add('hidden');
-  const startBtn = document.getElementById('btn-start-trade-connect');
-  if (startBtn) startBtn.disabled = false;
-  const dot = document.getElementById('trade-active-dot');
-  if (dot) dot.classList.add('hidden');
-}
-
-function sendTradePacket(payload) {
-  if (!tradeState.conn || !tradeState.connected) return;
-  try {
-    tradeState.conn.send(payload);
-  } catch (e) {}
-}
-
-function pushCurrentTradeOfferState() {
-  sendTradePacket({
-    type: 'offerUpdate',
-    offer: [...tradeState.myOffer],
-    honeyCount: tradeState.honeyCountOnMine,
-    ok: tradeState.myOk
-  });
-}
-
-function openTradeRoomModal() {
-  if (tradeState.isOpen) return;
-  tradeState.isOpen = true;
-  tradeState.completed = false;
-  tradeState.myOffer = [];
-  tradeState.partnerOffer = [];
-  tradeState.myOk = false;
-  tradeState.partnerOk = false;
-  tradeState.honeyCountOnMine = 0;
-  tradeState.honeyCountOnPartner = 0;
-  tradeState.searchQuery = '';
-
-  const waitBox = document.getElementById('trade-waiting-box');
-  if (waitBox) waitBox.classList.add('hidden');
-  const startBtn = document.getElementById('btn-start-trade-connect');
-  if (startBtn) startBtn.disabled = false;
-  const dot = document.getElementById('trade-active-dot');
-  if (dot) dot.classList.remove('hidden');
-
-  const searchInput = document.getElementById('input-trade-search');
-  if (searchInput) searchInput.value = '';
-
+  document.getElementById('trade-waiting-box').classList.add('hidden');
+  document.getElementById('modal-trade-room').classList.add('hidden');
   document.getElementById('modal-trade-connect').classList.add('hidden');
-  document.getElementById('modal-trade-room').classList.remove('hidden');
-  drawTradeIconsStatic();
-  renderTradeRoomUI();
-  pushCurrentTradeOfferState();
+  if (reasonText) showToast(reasonText);
 }
 
-function getAvailableTradeStockForUnit(typeId) {
-  const owned = gameState.ownedUnits[typeId];
-  if (!owned || owned.count <= 0) return 0;
-  const offeredCount = tradeState.myOffer.filter(id => id === typeId).length;
-  return Math.max(0, owned.count - offeredCount);
+function addUnitToMyOffer(typeId) {
+  if (!tradeState.active) return;
+  if (getAvailableTradeCount(typeId) <= 0) {
+    showToast('これ以上オファーに出せる在庫がありません！');
+    return;
+  }
+  tradeState.myOffer.push(typeId);
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  soundEngine.play('place');
+  sendTradeMsg({ type: 'tradeOfferUpdate', offer: [...tradeState.myOffer], honeyCount: tradeState.myHoneyCount });
+  renderTradeRoomUI();
+}
+
+function removeUnitFromMyOffer(index) {
+  if (!tradeState.active) return;
+  if (index < 0 || index >= tradeState.myOffer.length) return;
+  tradeState.myOffer.splice(index, 1);
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  soundEngine.play('place');
+  sendTradeMsg({ type: 'tradeOfferUpdate', offer: [...tradeState.myOffer], honeyCount: tradeState.myHoneyCount });
+  renderTradeRoomUI();
+}
+
+function addHoneyToMyOffer() {
+  if (!tradeState.active || !tradeState.honeyUnlockedByMe) return;
+  tradeState.myHoneyCount += 1;
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  soundEngine.play('gacha');
+  sendTradeMsg({
+    type: 'tradeOfferUpdate',
+    offer: [...tradeState.myOffer],
+    honeyCount: tradeState.myHoneyCount
+  });
+  renderTradeRoomUI();
+  showToast('✏️ honey効果をオファーに追加しました！');
+}
+
+function removeHoneyFromMyOffer() {
+  if (!tradeState.active || tradeState.myHoneyCount <= 0) return;
+  tradeState.myHoneyCount -= 1;
+  tradeState.myOk = false;
+  tradeState.partnerOk = false;
+  soundEngine.play('place');
+  sendTradeMsg({
+    type: 'tradeOfferUpdate',
+    offer: [...tradeState.myOffer],
+    honeyCount: tradeState.myHoneyCount
+  });
+  renderTradeRoomUI();
 }
 
 function renderTradeRoomUI() {
-  const honeyBtn = document.getElementById('btn-trade-honey-btn');
-  if (honeyBtn) {
-    if (gameState.infiniteMoney) honeyBtn.classList.remove('hidden');
-    else honeyBtn.classList.add('hidden');
-  }
+  initTradeDecorIcons();
 
   const invGrid = document.getElementById('trade-inv-grid');
-  if (invGrid) {
-    invGrid.innerHTML = '';
-    const q = (tradeState.searchQuery || '').trim().toLowerCase();
+  invGrid.innerHTML = '';
 
-    UNIT_ORDER.forEach(typeId => {
-      const owned = gameState.ownedUnits[typeId];
-      if (!owned || owned.count <= 0) return;
-      const def = UNIT_TYPES[typeId];
-      if (q && !def.name.toLowerCase().includes(q) && !def.rarity.toLowerCase().includes(q) && !typeId.toLowerCase().includes(q)) {
-        return;
-      }
+  const q = tradeState.searchQuery.trim().toLowerCase();
+  UNIT_ORDER.forEach(typeId => {
+    const owned = gameState.ownedUnits[typeId];
+    if (!owned || owned.count <= 0) return;
+    const def = UNIT_TYPES[typeId];
+    if (q && !def.name.toLowerCase().includes(q) && !def.rarity.toLowerCase().includes(q)) return;
 
-      const avail = getAvailableTradeStockForUnit(typeId);
-      const tile = document.createElement('button');
-      tile.type = 'button';
-      tile.disabled = avail <= 0;
-      tile.className = `relative aspect-square rounded-xl border-2 flex flex-col items-center justify-center p-1 transition-all ${
-        avail > 0
-          ? 'border-slate-300 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 cursor-pointer active:scale-95'
-          : 'border-slate-200 bg-slate-100 opacity-40 cursor-not-allowed'
-      }`;
-      tile.title = `${def.name}（残り ${avail}体）`;
+    const avail = getAvailableTradeCount(typeId);
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = `relative aspect-square rounded-xl border-2 flex flex-col items-center justify-center p-0.5 transition-all ${
+      avail > 0
+        ? 'border-sky-400 bg-sky-50/60 hover:bg-sky-100 cursor-pointer active:scale-95'
+        : 'border-slate-200 bg-slate-100 opacity-40 cursor-not-allowed'
+    }`;
+    tile.title = `${def.name}（残り ${avail}体）`;
 
-      const c = document.createElement('canvas');
-      c.width = 40;
-      c.height = 40;
-      c.className = 'w-8 h-8 sm:w-9 sm:h-9';
-      drawUnitCharacter(c.getContext('2d'), typeId, 20, 22, 13, 0);
-      tile.appendChild(c);
+    const c = document.createElement('canvas');
+    c.width = 36;
+    c.height = 36;
+    drawUnitCharacter(c.getContext('2d'), typeId, 18, 19, 12, 0);
+    tile.appendChild(c);
 
-      const cntBadge = document.createElement('span');
-      cntBadge.className = 'absolute bottom-0.5 right-1 text-[10px] font-extrabold text-slate-800 bg-white/90 px-1 rounded';
-      cntBadge.textContent = avail > 1 ? `x${avail}` : (avail === 1 ? '1' : '0');
-      tile.appendChild(cntBadge);
+    const badge = document.createElement('span');
+    badge.className = 'text-[9px] font-extrabold leading-none text-slate-700';
+    badge.textContent = `x${avail}`;
+    tile.appendChild(badge);
 
-      tile.onclick = () => {
-        if (getAvailableTradeStockForUnit(typeId) <= 0) return;
-        tradeState.myOffer.push(typeId);
-        tradeState.myOk = false;
-        tradeState.partnerOk = false;
-        soundEngine.play('place');
-        renderTradeRoomUI();
-        pushCurrentTradeOfferState();
-      };
-
-      invGrid.appendChild(tile);
-    });
-  }
+    if (avail > 0) {
+      tile.onclick = () => addUnitToMyOffer(typeId);
+    }
+    invGrid.appendChild(tile);
+  });
 
   const myBox = document.getElementById('trade-my-offer-box');
-  if (myBox) {
-    myBox.innerHTML = '';
-    tradeState.myOffer.forEach((typeId, idx) => {
-      const def = UNIT_TYPES[typeId];
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'relative aspect-square rounded-xl border-2 border-sky-400 bg-white hover:border-rose-500 flex flex-col items-center justify-center p-1 cursor-pointer group';
-      item.title = `${def.name} を外す`;
+  myBox.innerHTML = '';
+  tradeState.myOffer.forEach((typeId, idx) => {
+    const def = UNIT_TYPES[typeId];
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'h-14 rounded-xl border-2 border-sky-400 bg-white hover:bg-rose-50 flex flex-col items-center justify-center p-0.5 relative cursor-pointer';
+    chip.title = `${def.name}（タップで戻す）`;
 
-      const c = document.createElement('canvas');
-      c.width = 38;
-      c.height = 38;
-      c.className = 'w-8 h-8 sm:w-9 sm:h-9';
-      drawUnitCharacter(c.getContext('2d'), typeId, 19, 21, 12, 0);
-      item.appendChild(c);
+    const c = document.createElement('canvas');
+    c.width = 34;
+    c.height = 34;
+    drawUnitCharacter(c.getContext('2d'), typeId, 17, 18, 11, 0);
+    chip.appendChild(c);
 
-      const rmBadge = document.createElement('span');
-      rmBadge.className = 'absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow';
-      rmBadge.textContent = '✕';
-      item.appendChild(rmBadge);
+    const nameLbl = document.createElement('span');
+    nameLbl.className = 'text-[8px] font-extrabold text-slate-700 truncate max-w-full leading-none';
+    nameLbl.textContent = def.name.replace('卵', '');
+    chip.appendChild(nameLbl);
 
-      item.onclick = () => {
-        tradeState.myOffer.splice(idx, 1);
-        tradeState.myOk = false;
-        tradeState.partnerOk = false;
-        soundEngine.play('kill');
-        renderTradeRoomUI();
-        pushCurrentTradeOfferState();
-      };
+    chip.onclick = () => removeUnitFromMyOffer(idx);
+    myBox.appendChild(chip);
+  });
 
-      myBox.appendChild(item);
-    });
-
-    if (tradeState.honeyCountOnMine > 0) {
-      const hCard = document.createElement('button');
-      hCard.type = 'button';
-      hCard.className = 'relative aspect-square rounded-xl border-2 border-amber-500 bg-amber-100 hover:bg-amber-200 flex flex-col items-center justify-center p-1 cursor-pointer';
-      hCard.title = 'honey効果を1つ減らす';
-      hCard.innerHTML = `
-        <span class="text-xl leading-none">🍯</span>
-        <span class="text-[9px] font-extrabold text-amber-900 mt-0.5">x${tradeState.honeyCountOnMine}</span>
-      `;
-      hCard.onclick = () => {
-        tradeState.honeyCountOnMine = Math.max(0, tradeState.honeyCountOnMine - 1);
-        tradeState.myOk = false;
-        tradeState.partnerOk = false;
-        renderTradeRoomUI();
-        pushCurrentTradeOfferState();
-      };
-      myBox.appendChild(hCard);
-    }
+  for (let h = 0; h < tradeState.myHoneyCount; h++) {
+    const hChip = document.createElement('button');
+    hChip.type = 'button';
+    hChip.className = 'h-14 rounded-xl border-2 border-amber-500 bg-amber-100 hover:bg-rose-50 flex flex-col items-center justify-center p-0.5 relative cursor-pointer';
+    hChip.title = 'honey効果（タップで戻す）';
+    hChip.innerHTML = `
+      <span class="text-lg leading-none">🍯</span>
+      <span class="text-[8px] font-extrabold text-amber-900 leading-tight mt-0.5">honey</span>
+    `;
+    hChip.onclick = () => removeHoneyFromMyOffer();
+    myBox.appendChild(hChip);
   }
 
   const pBox = document.getElementById('trade-partner-offer-box');
-  if (pBox) {
-    pBox.innerHTML = '';
-    tradeState.partnerOffer.forEach(typeId => {
-      const def = UNIT_TYPES[typeId];
-      if (!def) return;
-      const item = document.createElement('div');
-      item.className = 'relative aspect-square rounded-xl border-2 border-sky-400 bg-white flex flex-col items-center justify-center p-1';
-      item.title = def.name;
+  pBox.innerHTML = '';
+  tradeState.partnerOffer.forEach(typeId => {
+    if (!UNIT_TYPES[typeId]) return;
+    const def = UNIT_TYPES[typeId];
+    const chip = document.createElement('div');
+    chip.className = 'h-14 rounded-xl border-2 border-sky-300 bg-white flex flex-col items-center justify-center p-0.5';
 
-      const c = document.createElement('canvas');
-      c.width = 38;
-      c.height = 38;
-      c.className = 'w-8 h-8 sm:w-9 sm:h-9';
-      drawUnitCharacter(c.getContext('2d'), typeId, 19, 21, 12, 0);
-      item.appendChild(c);
+    const c = document.createElement('canvas');
+    c.width = 34;
+    c.height = 34;
+    drawUnitCharacter(c.getContext('2d'), typeId, 17, 18, 11, 0);
+    chip.appendChild(c);
 
-      const nameTag = document.createElement('span');
-      nameTag.className = 'text-[8px] font-extrabold text-slate-600 truncate max-w-full';
-      nameTag.textContent = def.name.replace('卵', '');
-      item.appendChild(nameTag);
+    const nameLbl = document.createElement('span');
+    nameLbl.className = 'text-[8px] font-extrabold text-slate-700 truncate max-w-full leading-none';
+    nameLbl.textContent = def.name.replace('卵', '');
+    chip.appendChild(nameLbl);
 
-      pBox.appendChild(item);
-    });
+    pBox.appendChild(chip);
+  });
 
-    if (tradeState.honeyCountOnPartner > 0) {
-      const hCard = document.createElement('div');
-      hCard.className = 'relative aspect-square rounded-xl border-2 border-amber-500 bg-amber-100 flex flex-col items-center justify-center p-1';
-      hCard.innerHTML = `
-        <span class="text-xl leading-none">🍯</span>
-        <span class="text-[9px] font-extrabold text-amber-900 mt-0.5">x${tradeState.honeyCountOnPartner}</span>
-      `;
-      pBox.appendChild(hCard);
-    }
+  for (let ph = 0; ph < tradeState.partnerHoneyCount; ph++) {
+    const phChip = document.createElement('div');
+    phChip.className = 'h-14 rounded-xl border-2 border-amber-500 bg-amber-100 flex flex-col items-center justify-center p-0.5';
+    phChip.innerHTML = `
+      <span class="text-lg leading-none">🍯</span>
+      <span class="text-[8px] font-extrabold text-amber-900 leading-tight mt-0.5">honey</span>
+    `;
+    pBox.appendChild(phChip);
   }
 
-  const myLabel = document.getElementById('trade-my-count-label');
-  if (myLabel) {
-    const extra = tradeState.honeyCountOnMine > 0 ? ` + 🍯x${tradeState.honeyCountOnMine}` : '';
-    myLabel.textContent = `${tradeState.myOffer.length}体選択中${extra}`;
-  }
-
-  const pLabel = document.getElementById('trade-partner-count-label');
-  if (pLabel) {
-    const extra = tradeState.honeyCountOnPartner > 0 ? ` + 🍯x${tradeState.honeyCountOnPartner}` : '';
-    pLabel.textContent = `${tradeState.partnerOffer.length}体提示中${extra}`;
-  }
+  const myTotalItems = tradeState.myOffer.length + tradeState.myHoneyCount;
+  const partnerTotalItems = tradeState.partnerOffer.length + tradeState.partnerHoneyCount;
+  document.getElementById('trade-my-count-label').textContent = `${myTotalItems}体選択中`;
+  document.getElementById('trade-partner-count-label').textContent = `${partnerTotalItems}体提示中`;
 
   const myOkBadge = document.getElementById('trade-my-ok-badge');
-  if (myOkBadge) {
-    if (tradeState.myOk) myOkBadge.classList.remove('hidden');
-    else myOkBadge.classList.add('hidden');
-  }
-
-  const pOkBadge = document.getElementById('trade-partner-ok-badge');
-  if (pOkBadge) {
-    if (tradeState.partnerOk) pOkBadge.classList.remove('hidden');
-    else pOkBadge.classList.add('hidden');
-  }
+  const partnerOkBadge = document.getElementById('trade-partner-ok-badge');
+  if (tradeState.myOk) myOkBadge.classList.remove('hidden');
+  else myOkBadge.classList.add('hidden');
+  if (tradeState.partnerOk) partnerOkBadge.classList.remove('hidden');
+  else partnerOkBadge.classList.add('hidden');
 
   const okBtn = document.getElementById('btn-trade-ok');
-  if (okBtn) {
-    okBtn.textContent = tradeState.myOk ? 'OK済✔' : 'OK';
+  if (tradeState.myOk) {
+    okBtn.textContent = '相手待ち…';
+    okBtn.className = 'sketch-btn bg-amber-400 px-6 sm:px-8 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-slate-900';
+  } else {
+    okBtn.textContent = 'OK';
+    okBtn.className = 'sketch-btn bg-emerald-500 hover:bg-emerald-600 px-7 sm:px-10 py-2 sm:py-2.5 text-sm sm:text-lg font-extrabold text-white';
+  }
+
+  const honeyBtn = document.getElementById('btn-trade-honey-btn');
+  if (honeyBtn) {
+    if (tradeState.honeyUnlockedByMe) honeyBtn.classList.remove('hidden');
+    else honeyBtn.classList.add('hidden');
   }
 }
 
 function finalizeTradeExecution() {
-  if (tradeState.completed) return;
-  tradeState.completed = true;
-
   for (const typeId of tradeState.myOffer) {
     const owned = gameState.ownedUnits[typeId];
     if (owned && owned.count > 0) {
@@ -5388,144 +5393,114 @@ function finalizeTradeExecution() {
       }
     } else {
       gameState.ownedUnits[typeId].count += 1;
-      if (gameState.ownedUnits[typeId].startLevel < MAX_UNIT_LEVEL) {
-        gameState.ownedUnits[typeId].startLevel += 1;
-      }
     }
   }
 
-  if (tradeState.honeyCountOnPartner > 0) {
+  const receivedHoney = tradeState.partnerHoneyCount > 0;
+  if (receivedHoney) {
     unlockAllUnitsBySecretCode();
   }
 
   soundEngine.play('gacha');
   updateTopUI();
+  renderEquipSlots();
   if (!document.getElementById('modal-inventory').classList.contains('hidden')) {
     renderInventoryModal();
   }
-  document.getElementById('modal-trade-room').classList.add('hidden');
-  cleanupTradeConnection();
-  showToast('🔄 取引が成立しました！キャラクターが交換されました！');
+
+  closeTradeSession(false, receivedHoney
+    ? '🔄 取引成立！キャラクターと🍯honey効果を受け取りました！'
+    : '🔄 取引が成立しました！キャラクターが交換されました！');
 }
 
 function checkBothTradeOk() {
-  if (tradeState.myOk && tradeState.partnerOk && !tradeState.completed) {
+  if (tradeState.myOk && tradeState.partnerOk) {
     finalizeTradeExecution();
   }
 }
 
-function bindTradeDataChannel(conn) {
+function handleTradeMessage(msg) {
+  if (!msg || !msg.type) return;
+
+  if (msg.type === 'tradeOfferUpdate') {
+    tradeState.partnerOffer = Array.isArray(msg.offer)
+      ? msg.offer.filter(id => !!UNIT_TYPES[id])
+      : [];
+    tradeState.partnerHoneyCount = Math.max(0, Number(msg.honeyCount) || 0);
+    tradeState.myOk = false;
+    tradeState.partnerOk = false;
+    renderTradeRoomUI();
+    return;
+  }
+
+  if (msg.type === 'tradeOk') {
+    tradeState.partnerOk = true;
+    renderTradeRoomUI();
+    checkBothTradeOk();
+    return;
+  }
+
+  if (msg.type === 'tradeCancel') {
+    closeTradeSession(false, '相手が取引を拒否・終了しました');
+  }
+}
+
+function openTradeRoomModal() {
+  tradeState.active = true;
+  resetTradeOfferState();
+  updateTradeIndicator();
+  document.getElementById('trade-waiting-box').classList.add('hidden');
+  document.getElementById('modal-trade-connect').classList.add('hidden');
+  document.getElementById('modal-trade-room').classList.remove('hidden');
+  renderTradeRoomUI();
+  soundEngine.play('gacha');
+  showToast('🔄 取引通信がつながりました！交換するキャラを選んでください');
+}
+
+function attachTradeConnection(conn, role) {
   tradeState.conn = conn;
+  tradeState.role = role;
 
   conn.on('open', () => {
-    tradeState.connected = true;
-    clearTradeSyncTimer();
     openTradeRoomModal();
   });
 
   conn.on('data', (data) => {
-    if (!data || typeof data !== 'object') return;
-
-    if (data.type === 'offerUpdate') {
-      tradeState.partnerOffer = Array.isArray(data.offer) ? data.offer.filter(id => UNIT_TYPES[id]) : [];
-      tradeState.honeyCountOnPartner = Math.max(0, Number(data.honeyCount) || 0);
-      tradeState.partnerOk = !!data.ok;
-      if (!tradeState.isOpen) {
-        openTradeRoomModal();
-      } else {
-        renderTradeRoomUI();
-      }
-      checkBothTradeOk();
-    } else if (data.type === 'tradeCancel') {
-      document.getElementById('modal-trade-room').classList.add('hidden');
-      document.getElementById('modal-trade-connect').classList.add('hidden');
-      cleanupTradeConnection();
-      showToast('❌ 相手が取引を拒否・キャンセルしました');
-    }
+    handleTradeMessage(data);
   });
 
   conn.on('close', () => {
-    if (tradeState.isOpen && !tradeState.completed) {
-      document.getElementById('modal-trade-room').classList.add('hidden');
-      cleanupTradeConnection();
-      showToast('🔄 相手との取引通信が切れました');
+    if (tradeState.active) {
+      closeTradeSession(false, '相手との取引通信が切れました');
+    }
+  });
+
+  conn.on('error', () => {
+    if (tradeState.active) {
+      closeTradeSession(false, '取引通信エラーが発生しました');
     }
   });
 }
 
-function beginTradePairingWithCode(code) {
-  cleanupTradeConnection();
-  tradeState.code = code;
-  const hostPeerId = makeTradePeerId(code, 'host');
-  const guestPeerId = makeTradePeerId(code, 'guest');
-
-  const waitBox = document.getElementById('trade-waiting-box');
-  if (waitBox) waitBox.classList.remove('hidden');
-  const startBtn = document.getElementById('btn-start-trade-connect');
-  if (startBtn) startBtn.disabled = true;
-
-  const hostPeer = new Peer(hostPeerId);
-  tradeState.peer = hostPeer;
-  tradeState.role = 'host';
-
-  let switchedToGuest = false;
-
-  const tryConnectAsGuest = () => {
-    if (switchedToGuest || tradeState.connected) return;
-    switchedToGuest = true;
-    try { hostPeer.destroy(); } catch (e) {}
-
-    const guestPeer = new Peer(guestPeerId);
-    tradeState.peer = guestPeer;
-    tradeState.role = 'guest';
-
-    guestPeer.on('open', () => {
-      const conn = guestPeer.connect(hostPeerId, { reliable: true });
-      bindTradeDataChannel(conn);
-
-      tradeState.syncInterval = setInterval(() => {
-        if (!tradeState.connected && tradeState.peer && !tradeState.peer.destroyed) {
-          const retryConn = guestPeer.connect(hostPeerId, { reliable: true });
-          bindTradeDataChannel(retryConn);
-        } else {
-          clearTradeSyncTimer();
-        }
-      }, 1500);
-    });
-
-    guestPeer.on('connection', (incomingConn) => {
-      bindTradeDataChannel(incomingConn);
-    });
-
-    guestPeer.on('error', () => {
-      // リトライ継続
-    });
-  };
-
-  hostPeer.on('open', () => {
-    // 相手が後から参加してくるのを待機
-  });
-
-  hostPeer.on('connection', (incomingConn) => {
-    bindTradeDataChannel(incomingConn);
-  });
-
-  hostPeer.on('error', () => {
-    tryConnectAsGuest();
-  });
+function makeTradePeerId(code, suffix) {
+  const safe = encodeURIComponent(code.trim().toLowerCase()).replace(/%/g, '_');
+  return `tamago_trade_v1_${safe}_${suffix}`;
 }
 
 document.getElementById('btn-open-trade').onclick = () => {
   closeInspector();
+  if (tradeState.active) {
+    document.getElementById('modal-trade-room').classList.remove('hidden');
+    renderTradeRoomUI();
+    return;
+  }
+  document.getElementById('trade-waiting-box').classList.add('hidden');
   document.getElementById('modal-trade-connect').classList.remove('hidden');
   setTimeout(() => document.getElementById('input-trade-code').focus(), 50);
 };
 
 document.getElementById('btn-close-trade-connect').onclick = () => {
-  document.getElementById('modal-trade-connect').classList.add('hidden');
-  if (!tradeState.connected) {
-    cleanupTradeConnection();
-  }
+  closeTradeSession(false, '');
 };
 
 document.getElementById('btn-start-trade-connect').onclick = () => {
@@ -5538,46 +5513,81 @@ document.getElementById('btn-start-trade-connect').onclick = () => {
     showToast('通信ライブラリの読み込みに失敗しました');
     return;
   }
-  beginTradePairingWithCode(code);
+
+  if (tradeState.peer) {
+    try { tradeState.peer.destroy(); } catch (e) {}
+    tradeState.peer = null;
+  }
+
+  tradeState.code = code;
+  document.getElementById('trade-waiting-box').classList.remove('hidden');
+
+  const hostPeer = new Peer(makeTradePeerId(code, 'room'));
+  tradeState.peer = hostPeer;
+
+  hostPeer.on('open', () => {
+    tradeState.role = 'host';
+    hostPeer.on('connection', (incomingConn) => {
+      attachTradeConnection(incomingConn, 'host');
+    });
+  });
+
+  hostPeer.on('error', (err) => {
+    if (err && err.type === 'unavailable-id') {
+      try { hostPeer.destroy(); } catch (e) {}
+      const guestPeer = new Peer();
+      tradeState.peer = guestPeer;
+      tradeState.role = 'guest';
+      guestPeer.on('open', () => {
+        const conn = guestPeer.connect(makeTradePeerId(code, 'room'), { reliable: true });
+        attachTradeConnection(conn, 'guest');
+      });
+      guestPeer.on('error', () => {
+        document.getElementById('trade-waiting-box').classList.add('hidden');
+        showToast('取引相手との接続に失敗しました。もう一度お試しください');
+      });
+    } else {
+      document.getElementById('trade-waiting-box').classList.add('hidden');
+      showToast('通信エラーが発生しました。もう一度お試しください');
+    }
+  });
 };
 
-document.getElementById('input-trade-search').oninput = (e) => {
+document.getElementById('input-trade-search').addEventListener('input', (e) => {
   tradeState.searchQuery = e.target.value || '';
   renderTradeRoomUI();
-};
-
-document.getElementById('btn-trade-honey-btn').onclick = () => {
-  if (!gameState.infiniteMoney) return;
-  tradeState.honeyCountOnMine += 1;
-  tradeState.myOk = false;
-  tradeState.partnerOk = false;
-  soundEngine.play('gacha');
-  renderTradeRoomUI();
-  pushCurrentTradeOfferState();
-  showToast('🍯 オファーにhoney効果を追加しました！');
-};
+});
 
 document.getElementById('btn-trade-ok').onclick = () => {
-  if (!tradeState.connected) return;
-  tradeState.myOk = !tradeState.myOk;
-  soundEngine.play('upgrade');
+  if (!tradeState.active) return;
+  tradeState.myOk = true;
+  soundEngine.play('place');
+  sendTradeMsg({ type: 'tradeOk' });
   renderTradeRoomUI();
-  pushCurrentTradeOfferState();
   checkBothTradeOk();
 };
 
 document.getElementById('btn-trade-cancel').onclick = () => {
-  sendTradePacket({ type: 'tradeCancel' });
-  document.getElementById('modal-trade-room').classList.add('hidden');
-  cleanupTradeConnection();
-  showToast('取引を拒否しました');
+  closeTradeSession(true, '取引を拒否しました');
 };
 
-document.getElementById('btn-sound').onclick = () => {
-  soundEngine.enabled = !soundEngine.enabled;
-  document.getElementById('btn-sound').textContent = soundEngine.enabled ? '🔊' : '🔇';
-  showToast(soundEngine.enabled ? '効果音 ON' : '効果音 OFF');
-};
+const tradeHoneyBtn = document.getElementById('btn-trade-honey-btn');
+if (tradeHoneyBtn) {
+  tradeHoneyBtn.onclick = addHoneyToMyOffer;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.length !== 1) return;
+  const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea') return;
+
+  if (secretCodeBuffer.endsWith('honey') && !document.getElementById('modal-trade-room').classList.contains('hidden')) {
+    tradeState.honeyUnlockedByMe = true;
+    renderTradeRoomUI();
+    showToast('✏️ 取引画面にhoneyボタンが出現しました！');
+  }
+});
 </script>
 </body>
 </html>
